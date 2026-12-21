@@ -1,0 +1,119 @@
+---
+/** Compact footer: logo · navigation · social links · legal links · risk & affiliate disclosure. */
+import { LEGAL_NAV, NAV, SITE, SUPPORT_HOURS } from '../config/site';
+import { confirmedSocials, whatsappHref } from '../config/links';
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import RiskDisclosure from './RiskDisclosure.astro';
+
+const socials = confirmedSocials();
+const wa = whatsappHref();
+---
+
+<footer class="site-footer" aria-labelledby="footer-title">
+  <h2 id="footer-title" class="sr-only">Site footer</h2>
+  <div class="container">
+    <div class="footer-top">
+      <a href="/" aria-label={`${SITE.name} — home`} class="footer-logo"><Logo size="sm" /></a>
+
+      <nav aria-label="Footer" class="footer-nav">
+        <ul role="list">
+          {NAV.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+        </ul>
+      </nav>
+
+      <ul role="list" class="footer-social" aria-label="Social channels">
+        {
+          socials.map((s) => (
+            <li>
+              <a href={s.href} target="_blank" rel="noopener noreferrer" data-track={`${s.id}_click`} data-track-location="footer" aria-label={`${s.label} (opens in a new tab)`}>
+                <Icon name={s.id} size={18} />
+              </a>
+            </li>
+          ))
+        }
+        {
+          wa && (
+            <li>
+              <a href={wa} target="_blank" rel="noopener noreferrer" data-track="whatsapp_click" data-track-location="footer" aria-label="WhatsApp (opens in a new tab)">
+                <Icon name="whatsapp" size={18} />
+              </a>
+            </li>
+          )
+        }
+      </ul>
+    </div>
+
+    <div class="footer-disclaimers"><RiskDisclosure /></div>
+
+    <div class="footer-base">
+      <p>© {SITE.year} {SITE.name}. Support: {SUPPORT_HOURS}.</p>
+      <ul role="list" class="footer-legal">
+        {LEGAL_NAV.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    position: relative;
+    background: var(--c-ink-2);
+    border-top: 1px solid var(--line);
+    padding-top: 1.25rem;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    color: var(--text-2);
+  }
+  .site-footer::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--c-gold-line), transparent);
+  }
+  .footer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding-bottom: 1rem; }
+  .footer-logo { display: inline-flex; text-decoration: none; }
+  .footer-nav ul { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+  .footer-nav a, .footer-legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 0.8125rem;
+    color: var(--text-2);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .footer-nav a:hover, .footer-legal a:hover { color: var(--c-gold-text); }
+  .footer-social { display: flex; gap: 0.4rem; }
+  .footer-social a {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--c-ivory);
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .footer-social a:hover { border-color: var(--c-gold); color: var(--c-gold-text); }
+
+  .footer-disclaimers { padding-block: 0.8rem; border-top: 1px solid var(--line); }
+  .footer-base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 2rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.75rem;
+    color: var(--text-3);
+  }
+  .footer-legal { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+  .footer-legal a { font-size: 0.75rem; color: var(--text-3); }
+
+  @media (max-width: 700px) {
+    .footer-top { display: grid; justify-content: stretch; }
+    .footer-nav ul { gap: 0 0.95rem; }
+  }
+</style>

@@ -1,0 +1,141 @@
+---
+/** Campaign poster area + offer details (+ campaign conditions, e.g. ELEFIN minimum deposit). */
+import type { Partner } from '../../config/partners';
+import { PARTNER_LINKS } from '../../config/links';
+import { rich } from '../../lib/text';
+import PosterArt from '../PosterArt.astro';
+import Cta from '../Cta.astro';
+import Icon from '../Icon.astro';
+
+interface Props {
+  partner: Partner;
+}
+const { partner: p } = Astro.props;
+const terms = PARTNER_LINKS[p.slug]?.terms;
+const tone = p.category === 'gold-crypto' ? 'gold' : 'red';
+const wide = p.offer.poster.ratio === '16/9';
+---
+
+<section id="offer" class:list={['section', 'section--tight', 'offer', 'theme-ink-2', wide && 'offer--wide']} aria-labelledby="offer-title">
+  <div class="container offer__grid">
+    <div class="offer__poster">
+      <PosterArt
+        src={p.offer.poster.src}
+        alt={p.offer.poster.alt}
+        title="Campaign poster"
+        partner={p.name}
+        tone={tone}
+        ratio={p.offer.poster.ratio}
+        size="lg"
+        seed={p.name.length + 3}
+      />
+    </div>
+
+    <div class="offer__copy">
+      <h2 id="offer-title" class="display-m" set:html={rich(p.offer.heading)} />
+      <p class="body" >{p.offer.intro}</p>
+
+      <dl class="offer__details" >
+        {
+          p.offer.details.map((d) => (
+            <div>
+              <dt class="label">{d.label}</dt>
+              <dd set:html={rich(d.value)} />
+            </div>
+          ))
+        }
+      </dl>
+
+      {
+        p.benefits && (
+          <div id="benefits" class="obenefits" >
+            <p class="obenefits__lbl">Your benefits</p>
+            <ul role="list">
+              {p.benefits.items.map((b) => (
+                <li>
+                  <Icon name="check" size={16} />
+                  <span>
+                    <strong set:html={rich(b.title)} />
+                    <span set:html={rich(b.body)} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+
+      {
+        p.conditions && (
+          <div id="conditions" class="conditions" >
+            <div class="conditions__head">
+              <h3 class="display-xs" set:html={rich(p.conditions.heading)} />
+              <div class="conditions__figure">
+                <span class="conditions__value num-tab">{p.conditions.highlight.value}</span>
+                <span class="label">{p.conditions.highlight.label}</span>
+              </div>
+            </div>
+            <ul role="list" class="conditions__list">
+              {p.conditions.items.map((c) => (
+                <li>
+                  <Icon name="chevron-right" size={14} />
+                  <span set:html={rich(c)} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+
+      <div class="offer__foot" >
+        {terms && <Cta href={terms} variant="line" icon="arrow-up-right" sponsored>Read {p.name}’s terms</Cta>}
+        <span class="micro">Benefits depend on verification and platform terms; they are not guaranteed.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .offer { background: var(--c-ink-2); }
+  .offer__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+  .offer--wide .offer__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .offer__poster { position: sticky; top: calc(var(--header-h) + 1rem); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .offer__copy { display: grid; gap: 0.85rem; }
+  .offer__copy .body { margin-top: -0.35rem; }
+  .offer__details { display: grid; border-top: 1px solid var(--line); }
+  .offer__details div { display: grid; grid-template-columns: minmax(6.5rem, 9rem) 1fr; gap: 0.9rem; padding: 0.65rem 0; border-bottom: 1px solid var(--line); }
+  .offer__details dt { font-weight: 600; color: var(--text-3); font-size: 0.8125rem; }
+  .offer__details dd { color: var(--c-ivory); font-size: 0.9375rem; line-height: 1.45; }
+
+  .conditions, .obenefits { display: grid; gap: 0.7rem; padding: 0.9rem; background: var(--c-ink-3); border: 1px solid var(--line); border-radius: 12px; }
+  .conditions { border-left: 3px solid var(--c-red); }
+  .obenefits { border-left: 3px solid var(--c-green); }
+  .conditions:global(.is-flash), .obenefits:global(.is-flash) { animation: cflash 1.6s var(--ease); }
+  @keyframes cflash { 0%, 40% { background: #2c2c2c; } }
+  .conditions__head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--line); }
+  .conditions__figure { display: grid; justify-items: end; text-align: right; }
+  .conditions__value { font-weight: 600; font-size: clamp(1.5rem, 1.3rem + 1vw, 2.25rem); line-height: 1; color: var(--c-ivory); letter-spacing: -0.02em; }
+  .conditions__figure .label { font-size: 0.85rem; }
+  .conditions__list { display: grid; gap: 0.45rem; font-size: 0.9375rem; color: var(--text-2); }
+  .conditions__list li { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; }
+  .conditions__list :global(svg) { margin-top: 0.3rem; color: var(--c-red-text); }
+
+  .obenefits__lbl, .conditions h3 { font-size: 0.9375rem; font-weight: 600; }
+  .obenefits ul { display: grid; gap: 0.75rem; }
+  .obenefits li { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; }
+  .obenefits li :global(svg) { margin-top: 0.25rem; color: var(--c-green); }
+  .obenefits strong { display: block; font-size: 0.9375rem; color: var(--c-ivory); margin-bottom: 0.1rem; }
+  .obenefits li > span > span { font-size: 0.875rem; color: var(--text-2); line-height: 1.5; }
+  .offer__foot { display: grid; gap: 0.2rem; justify-items: start; }
+
+  @media (max-width: 899px) {
+    .offer__grid, .offer--wide .offer__grid { grid-template-columns: 1fr; gap: 1rem; }
+    .offer__poster { position: static; max-width: 420px; }
+    .offer--wide .offer__poster { max-width: none; }
+  }
+  @media (max-width: 560px) {
+    .offer__details div { grid-template-columns: 1fr; gap: 0.15rem; }
+    .conditions__head { flex-direction: column; align-items: flex-start; }
+    .conditions__figure { justify-items: start; text-align: left; }
+  }
+</style>

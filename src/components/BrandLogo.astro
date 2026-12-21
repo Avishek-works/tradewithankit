@@ -1,0 +1,45 @@
+---
+/**
+ * Official brand logo at a fixed box height, original proportions preserved.
+ * If no logo file has been supplied yet, the brand name is shown as plain text with a
+ * small "logo pending" marker (draft mode only) — logos are never redrawn or guessed.
+ */
+import { BRAND_LOGOS } from '../config/brands';
+import { getPartner, type PartnerSlug } from '../config/partners';
+import { SITE } from '../config/site';
+
+interface Props {
+  slug: PartnerSlug;
+  /** Box height in px. */
+  h?: number;
+  class?: string;
+}
+const { slug, h = 40, class: cls } = Astro.props;
+const l = BRAND_LOGOS[slug];
+const ih = l ? Math.round(h * (l.scale ?? 1)) : 0;
+const iw = l ? Math.round((ih * l.width) / l.height) : 0;
+const name = getPartner(slug)?.name ?? slug;
+---
+
+{
+  l ? (
+    <span class:list={['blogo', `blogo--${l.kind}`, l.tile && 'blogo--tile', cls]} style={`--bl-h:${h}px`}>
+      <img src={l.src} alt={l.alt} width={iw} height={ih} loading="lazy" decoding="async" style={`height:${ih}px;width:${iw}px`} />
+    </span>
+  ) : (
+    <span class:list={['blogo', 'blogo--text', cls]} style={`--bl-h:${h}px`} title={SITE.showDraftMarkers ? 'Official logo to be supplied' : undefined}>
+      <span class="blogo__text" aria-hidden="true">{name}</span>
+      {SITE.showDraftMarkers && <span class="blogo__pending" aria-hidden="true">Logo TBC</span>}
+    </span>
+  )
+}
+
+<style>
+  .blogo { display: inline-flex; align-items: center; justify-content: flex-start; flex: none; height: var(--bl-h); }
+  .blogo img { display: block; max-width: none; object-fit: contain; }
+  .blogo--tile img { border-radius: 8px; }
+  .blogo--mark img { border-radius: 0; }
+  .blogo--text { gap: 0.45rem; }
+  .blogo__text { font-size: calc(var(--bl-h) * 0.38); font-weight: 800; letter-spacing: 0.04em; color: var(--c-ivory); white-space: nowrap; }
+  .blogo__pending { padding: 0.12rem 0.35rem; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); border: 1px dashed var(--line-2); border-radius: 4px; white-space: nowrap; }
+</style>

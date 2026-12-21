@@ -1,0 +1,120 @@
+---
+/**
+ * THE most important homepage section: the Gold & Crypto brands (ELEFIN, SHARK EXCHANGE, COINSWITCH).
+ * Each card: real logo · name · one benefit line · its short journey · a visible “Avail offer” button.
+ * The whole card is clickable; the button is the clear, always-visible call to action.
+ */
+import { CATEGORIES, partnersIn } from '../../config/partners';
+import { logoShowsName } from '../../config/brands';
+import BrandLogo from '../BrandLogo.astro';
+import Icon from '../Icon.astro';
+
+const brands = partnersIn('gold-crypto');
+---
+
+<section id="gold-crypto" class="section gc" aria-labelledby="gc-title">
+  <div class="container">
+    <header class="gc__head">
+      <p class="kicker">Start here</p>
+      <h2 id="gc-title" class="display-m">Gold &amp; Crypto <em>offers</em></h2>
+      <p class="gc__sub">{CATEGORIES['gold-crypto'].description}</p>
+    </header>
+
+    <ul class="gc__list" role="list">
+      {
+        brands.map((p) => (
+          <li class="bcard">
+            <div class="bcard__top">
+              <span class="bcard__logo"><BrandLogo slug={p.slug} h={44} /></span>
+              <span class="tag tag--gold bcard__cat">{p.hero.eyebrow}</span>
+            </div>
+            <h3 class:list={['bcard__name', logoShowsName(p.slug) && 'sr-only']}>{p.name}</h3>
+            <p class="bcard__sum">{p.directory.summary}</p>
+            <ol class="bcard__journey" role="list" aria-label={`${p.name}: how it works`}>
+              {p.directory.journey.map((j, i) => (
+                <li>
+                  <span class="bcard__n" aria-hidden="true">{i + 1}</span>
+                  {j}
+                </li>
+              ))}
+            </ol>
+            <a class="btn btn--primary bcard__btn" href={`/partners/${p.slug}`} data-track="partner_card_click" data-track-partner={p.slug} data-track-location="home_gold_crypto">
+              <span>Avail offer</span>
+              <Icon name="arrow-right" size={16} />
+              <span class="sr-only"> — {p.name}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .gc { padding-block: clamp(1.5rem, 4vw, 3rem); }
+  .gc__head { display: grid; gap: 0.35rem; margin-bottom: 1rem; }
+  .gc__sub { color: var(--text-3); font-size: 0.9375rem; }
+
+  .gc__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+  .bcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 1.1rem 1.1rem 1.15rem;
+    background:
+      linear-gradient(180deg, rgb(203 180 119 / 0.06), transparent 45%),
+      var(--c-ink-3);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    transition: border-color 0.25s, transform 0.25s var(--ease), box-shadow 0.25s;
+  }
+  /* metallic gold hairline on top */
+  .bcard::before {
+    content: '';
+    position: absolute;
+    left: 14px; right: 14px; top: -1px;
+    height: 1px;
+    background: var(--g-metal);
+    opacity: 0.8;
+  }
+  @media (hover: hover) {
+    .bcard:hover { border-color: var(--c-gold-line); transform: translateY(-2px); box-shadow: 0 14px 30px rgb(0 0 0 / 0.35); }
+  }
+  .bcard:focus-within { border-color: var(--c-gold-line); }
+  .bcard__top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 48px; }
+  .bcard__logo { display: inline-flex; align-items: center; min-width: 0; }
+  .bcard__cat { flex: none; font-size: 0.68rem; padding: 0.3rem 0.55rem; }
+  .bcard__name { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15; }
+  .bcard__sum { color: var(--c-ivory); font-size: 0.9375rem; line-height: 1.5; }
+  .bcard__journey { display: flex; flex-wrap: wrap; gap: 0.3rem 0.85rem; font-size: 0.78rem; color: var(--text-3); }
+  .bcard__journey li { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .bcard__n {
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--c-gold-text);
+    border: 1px solid var(--c-gold-line);
+    border-radius: 50%;
+  }
+  .bcard__btn { margin-top: auto; width: 100%; }
+  /* the whole card is clickable; the visible button is the clear call to action */
+  .bcard__btn::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
+  .bcard__btn:focus-visible { outline: none; }
+  .bcard__btn:focus-visible::after { outline: 2px solid var(--c-gold); outline-offset: 2px; }
+
+  @media (max-width: 900px) {
+    .gc__list { grid-template-columns: 1fr; gap: 0.65rem; }
+    .bcard { padding: 0.95rem 1rem 1rem; gap: 0.55rem; }
+    .bcard__btn { min-height: 44px; }
+  }
+  @media (min-width: 560px) and (max-width: 900px) {
+    /* tablet: logo + text on the left, button on the right */
+    .bcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.25rem; }
+    .bcard > :not(.bcard__btn) { grid-column: 1; }
+    .bcard__btn { grid-column: 2; grid-row: 1 / span 4; align-self: center; width: auto; margin: 0; }
+  }
+</style>

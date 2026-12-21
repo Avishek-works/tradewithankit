@@ -1,0 +1,154 @@
+---
+/**
+ * About — “The person behind Trade with Ankit”. Personal, compact, no corporate tone.
+ * All content comes from src/config/founder.ts. Only client-supplied facts; anything not yet
+ * supplied is a visible [[placeholder]]. No credentials, results or milestones are invented.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FOUNDER } from '../config/founder';
+import { SITE, AVAIL_OFFERS_HREF } from '../config/site';
+import { LINKS } from '../config/links';
+import { breadcrumbLd } from '../lib/seo';
+import { absolute } from '../lib/seo';
+import { rich, plain } from '../lib/text';
+import Cta from '../components/Cta.astro';
+import MarketBackdrop from '../components/MarketBackdrop.astro';
+
+const photo = FOUNDER.photo;
+const ld = [
+  breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'About', path: '/about' }], Astro.site),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    name: `About ${SITE.name}`,
+    url: absolute('/about', Astro.site),
+    mainEntity: {
+      '@type': 'Person',
+      name: FOUNDER.name,
+      jobTitle: 'Co-founder',
+      worksFor: { '@type': 'Organization', name: 'Market Breakout Live' },
+      ...(photo ? { image: absolute(photo.src, Astro.site) } : {}),
+    },
+  },
+];
+---
+
+<BaseLayout
+  title={`About ${FOUNDER.name}`}
+  description={`The person behind ${SITE.name}: ${FOUNDER.name}, ${FOUNDER.role}. The journey, and the trading community behind the platform.`}
+  ogImage="/og/about.png"
+  ogType="profile"
+  jsonLd={ld}
+>
+  <section class="ahero" aria-labelledby="ahero-title">
+    <MarketBackdrop tone="gold" />
+    <div class="container ahero__grid">
+      <figure class="ahero__photo">
+        {
+          photo ? (
+            <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} decoding="async" fetchpriority="high" />
+          ) : (
+            <div class="ahero__ph" role="img" aria-label={`Photo of ${FOUNDER.name} (placeholder)`}>
+              <span aria-hidden="true">{FOUNDER.initials}</span>
+              {SITE.showDraftMarkers && <span class="ahero__phtag">Photo · to be supplied</span>}
+            </div>
+          )
+        }
+      </figure>
+      <div class="ahero__copy">
+        <p class="kicker">About</p>
+        <h1 id="ahero-title" class="display-l">The person behind <em>{SITE.name}</em></h1>
+        <p class="ahero__name">{FOUNDER.name} <span>· {FOUNDER.role}</span></p>
+        <p class="lead" set:html={rich(FOUNDER.intro)} />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight journey" aria-labelledby="journey-title">
+    <div class="container container--narrow">
+      <h2 id="journey-title" class="display-m">The <em>journey</em></h2>
+      <ol class="tl" role="list">
+        {
+          FOUNDER.journey.map((c, i) => (
+            <li class="tl__item">
+              <span class="tl__dot" aria-hidden="true" />
+              <div class="tl__body">
+                <p class="tl__period" set:html={rich(c.period)} />
+                <h3 class="tl__title">
+                  <span class="sr-only">Chapter {i + 1}: </span>
+                  {c.title}
+                </h3>
+                <p class="tl__text" set:html={rich(c.text)} />
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--tight acomm theme-ink-2" aria-labelledby="acomm-title">
+    <div class="container container--narrow acomm__inner">
+      <p class="kicker">The community</p>
+      <h2 id="acomm-title" class="display-m">{plain(FOUNDER.community.heading)}</h2>
+      <p class="body">{FOUNDER.community.text}</p>
+      <div class="acomm__ctas">
+        <Cta href={LINKS.telegram} variant="gold" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'about' }}>
+          Join free Telegram community
+        </Cta>
+        <Cta href={AVAIL_OFFERS_HREF} variant="ghost" icon="arrow-right" track="explore_offers_click" trackData={{ location: 'about' }}>Explore gold &amp; crypto offers</Cta>
+      </div>
+      <p class="micro acomm__note">Content shared by {SITE.name} is for education only and is not investment advice. <a href="/disclosures">Disclosures</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .ahero {
+    position: relative;
+    overflow: hidden;
+    padding: calc(var(--header-h) + clamp(1.25rem, 4vw, 2.75rem)) 0 clamp(1.25rem, 3.5vw, 2.5rem);
+    background: radial-gradient(60% 90% at 0% 0%, rgb(203 180 119 / 0.08), transparent 70%), var(--c-ink);
+    border-bottom: 1px solid var(--line);
+  }
+  .ahero__grid { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 5vw, 3.5rem); align-items: center; }
+  .ahero__photo { margin: 0; width: clamp(180px, 22vw, 260px); }
+  .ahero__photo img, .ahero__ph { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; border: 1px solid var(--c-gold-line); }
+  .ahero__ph {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: repeating-linear-gradient(90deg, rgb(243 240 232 / 0.03) 0 1px, transparent 1px 36px), linear-gradient(165deg, #242320, #151515);
+  }
+  .ahero__ph > span:first-child { font-size: 4rem; font-weight: 800; background: var(--g-metal); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ahero__phtag { position: absolute; top: 0.7rem; left: 0.7rem; padding: 0.25rem 0.5rem; font-size: 0.68rem; font-weight: 600; color: var(--text-3); border: 1px dashed var(--line-2); border-radius: 999px; }
+  .ahero__copy { display: grid; gap: 0.7rem; justify-items: start; max-width: 40rem; }
+  .ahero__name { font-size: 1rem; font-weight: 600; color: var(--c-ivory); }
+  .ahero__name span { font-weight: 500; color: var(--text-3); }
+
+  /* Timeline */
+  .journey h2 { margin-bottom: 1rem; }
+  .tl { position: relative; display: grid; gap: 0.6rem; padding-left: 1.5rem; }
+  .tl::before { content: ''; position: absolute; left: 5px; top: 0.6rem; bottom: 0.6rem; width: 1px; background: linear-gradient(var(--c-gold-line), var(--line) 80%); }
+  .tl__item { position: relative; }
+  .tl__dot { position: absolute; left: calc(-1.5rem + 1px); top: 1.15rem; width: 9px; height: 9px; border-radius: 50%; background: var(--c-ink); border: 1.5px solid var(--c-gold); }
+  .tl__item:last-child .tl__dot { background: var(--c-gold); }
+  .tl__body { display: grid; gap: 0.2rem; padding: 0.8rem 1rem; background: var(--c-ink-3); border: 1px solid var(--line); border-radius: 12px; }
+  .tl__period { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-gold-text); }
+  .tl__title { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+  .tl__text { font-size: 0.9375rem; line-height: 1.55; color: var(--text-2); }
+
+  .acomm__inner { display: grid; gap: 0.6rem; justify-items: start; }
+  .acomm__ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.3rem; }
+  .acomm__note { margin-top: 0.4rem; }
+  .acomm__note a { color: var(--text-2); }
+
+  @media (max-width: 700px) {
+    .ahero__grid { grid-template-columns: 1fr; }
+    .ahero__photo { width: 132px; }
+    .ahero__ph > span:first-child { font-size: 2.6rem; }
+    .ahero__phtag { top: auto; bottom: 0.5rem; left: 0.5rem; font-size: 0.6rem; }
+    .acomm__ctas { display: grid; width: 100%; }
+    .acomm__ctas :global(.btn) { width: 100%; }
+  }
+</style>

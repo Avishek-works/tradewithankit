@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { EMAIL, LINKS, mailHref, whatsappHref } from '../config/links';
+import { SITE, SUPPORT_HOURS } from '../config/site';
+import { breadcrumbLd, faqLd } from '../lib/seo';
+import { plain } from '../lib/text';
+import Form from '../components/Form.astro';
+import FaqAccordion from '../components/FaqAccordion.astro';
+import Cta from '../components/Cta.astro';
+import Icon from '../components/Icon.astro';
+
+const N = SITE.name;
+const faqs = [
+  { q: `Is ${N} a broker or an exchange?`, a: `No. ${N} is a trading content and community brand. Accounts are opened and managed directly with each platform, which is responsible for its own services and KYC.` },
+  { q: `Does ${N} give investment advice?`, a: `No. ${N} content is for education and information only and is not investment advice or a recommendation to buy or sell anything. [[Client to confirm regulatory registration status, if any.]]` },
+  { q: 'How do the platform benefits work?', a: 'Each brand page explains the steps — usually opening an account, meeting the campaign conditions and claiming. Benefits are subject to verification and the platform’s terms.' },
+  { q: 'Will anyone ever ask for my password or OTP?', a: `Never. ${N} will never ask for passwords, OTPs, PINs, private keys or wallet recovery phrases. If anyone claiming to be ${N} asks, do not share them and report it to us.` },
+];
+const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }], Astro.site), faqLd(faqs.map((f) => ({ q: f.q, a: plain(f.a) })))];
+---
+
+<BaseLayout
+  title={`Contact ${N} — WhatsApp & offer support`}
+  description={`Contact ${N} for platform offers, account-opening help, claim status, community access and collaborations. Fastest replies on WhatsApp.`}
+  ogImage="/og/contact.png"
+  jsonLd={ld}
+>
+  <section class="chero" aria-labelledby="chero-title">
+    <div class="container chero__grid">
+      <div>
+        <p class="kicker">Contact</p>
+        <h1 id="chero-title" class="display-l chero__title">Get in <em>touch.</em></h1>
+      </div>
+      <p class="lead">
+        Questions about offers, account opening, claims or the community? For the fastest response, message us on WhatsApp.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight contact-main" aria-label="Contact options and form">
+    <div class="container contact__grid">
+      <div class="contact__side">
+        <ul class="ways" role="list">
+          <li class="way way--primary">
+            <span class="way__icon"><Icon name="whatsapp" size={22} /></span>
+            <div class="way__text">
+              <p class="label">Fastest</p>
+              <h2 class="way__name">WhatsApp</h2>
+              <p>Offers, account help and claim status.</p>
+            </div>
+            <Cta href={whatsappHref()} variant="green" size="sm" icon="arrow-up-right" pendingLabel="WhatsApp support" track="whatsapp_click" trackData={{ location: 'contact_page' }}>Chat now</Cta>
+          </li>
+          {
+            EMAIL && (
+              <li class="way">
+                <span class="way__icon"><Icon name="mail" size={20} /></span>
+                <div class="way__text">
+                  <p class="label">Email</p>
+                  <h2 class="way__name">{EMAIL}</h2>
+                  <p>For detailed questions.</p>
+                </div>
+                <Cta href={mailHref()} variant="ghost" size="sm" icon="arrow-up-right" track="email_click" trackData={{ location: 'contact_page' }}>Email</Cta>
+              </li>
+            )
+          }
+          <li class="way">
+            <span class="way__icon"><Icon name="telegram" size={20} /></span>
+            <div class="way__text">
+              <p class="label">Community</p>
+              <h2 class="way__name">Telegram</h2>
+              <p>Join the free trading community.</p>
+            </div>
+            <Cta href={LINKS.telegram} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'contact_page' }}>Join</Cta>
+          </li>
+          <li class="way">
+            <span class="way__icon"><Icon name="youtube" size={20} /></span>
+            <div class="way__text">
+              <p class="label">Live</p>
+              <h2 class="way__name">YouTube</h2>
+              <p>Live sessions and replays.</p>
+            </div>
+            <Cta href={LINKS.youtube} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'contact_page' }}>Watch</Cta>
+          </li>
+        </ul>
+
+        <dl class="hours">
+          <div><dt>Support hours</dt><dd>{SUPPORT_HOURS}</dd></div>
+          <div><dt>Claim requests</dt><dd>Reviewed within 48 hours</dd></div>
+        </dl>
+      </div>
+
+      <div class="contact__form">
+        <div class="contact__form-head">
+          <h2 class="display-s">Send a message</h2>
+          <p class="micro">Fields marked * are required.</p>
+        </div>
+        <Form id="contact" note="We use your details only to reply to this enquiry." />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight theme-ink-2" aria-labelledby="cfaq-title">
+    <div class="container cfaq__grid">
+      <h2 id="cfaq-title" class="display-m">Good <em>to know.</em></h2>
+      <FaqAccordion faqs={faqs} name="contact-faq" />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .chero { position: relative; padding-top: calc(var(--header-h) + clamp(1.25rem, 4vw, 2.5rem)); padding-bottom: clamp(1rem, 3vw, 1.75rem); border-bottom: 1px solid var(--line); overflow: hidden; background: radial-gradient(50% 90% at 100% 0%, rgb(203 180 119 / 0.07), transparent 70%); }
+  .chero__grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 0.75rem 4rem; align-items: end; }
+  .chero__title { margin-top: 0.4rem; }
+
+  .contact__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(1.25rem, 5vw, 4rem); align-items: start; }
+  .contact__side { display: grid; gap: 1.25rem; }
+  .ways { display: grid; border-top: 1px solid var(--line-2); }
+  .way { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+  .way__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-2); color: var(--c-ivory); }
+  .way--primary .way__icon { background: #1f9e55; border-color: #1f9e55; color: #fff; }
+  .way__text { display: grid; gap: 0.1rem; min-width: 0; }
+  .way__text .label { font-size: 0.72rem; }
+  .way__name { font-size: 1.0625rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+  .way__text p:last-child { font-size: 0.875rem; color: var(--text-3); }
+  .hours { display: grid; border-top: 1px solid var(--line); }
+  .hours div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+  .hours dt { color: var(--text-3); }
+  .hours dd { text-align: right; }
+
+  .contact__form { padding: clamp(1rem, 3vw, 1.75rem); background: var(--c-ink-3); border: 1px solid var(--line); border-radius: 14px; }
+  .contact__form-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 1.1rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--line); }
+
+  .cfaq__grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 1rem clamp(2rem, 6vw, 6rem); }
+
+  @media (max-width: 960px) {
+    .chero__grid, .contact__grid, .cfaq__grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .way { grid-template-columns: auto 1fr; }
+    .way > :global(:last-child) { grid-column: 1 / -1; justify-self: start; }
+  }
+</style>

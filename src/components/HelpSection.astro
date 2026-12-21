@@ -1,0 +1,26 @@
+---
+/** Brand-page FAQ: compact, collapsed by default. (The old "help" intro panel was removed in round 5.) */
+import type { Faq } from '../config/partners';
+import { SUPPORT_HOURS } from '../config/site';
+import FaqAccordion from './FaqAccordion.astro';
+
+interface Props {
+  faqs: Faq[];
+  partnerSlug?: string;
+}
+const { faqs, partnerSlug } = Astro.props;
+---
+
+<section id="help" class="section section--tight faq-sec" aria-labelledby="faq-title">
+  <div class="container container--narrow">
+    <h2 id="faq-title" class="display-s">Common questions</h2>
+    <FaqAccordion faqs={faqs} name={`faq-${partnerSlug ?? 'general'}`} />
+    <p class="micro faq-sec__hours">Support: {SUPPORT_HOURS}. <a href="/contact">Contact us</a></p>
+  </div>
+</section>
+
+<style>
+  .faq-sec h2 { margin-bottom: 0.7rem; }
+  .faq-sec__hours { margin-top: 0.8rem; }
+  .faq-sec__hours a { color: var(--text-2); }
+</style>

@@ -1,0 +1,38 @@
+---
+/**
+ * Homepage — compact and conversion-focused. Order (brief §4):
+ * live market strip · hero · GOLD & CRYPTO (the hero section) · Indian markets (secondary) ·
+ * Live Now · one offer/giveaway · community · channels + contact · footer.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import { FOUNDER } from '../config/founder';
+import Ticker from '../components/Ticker.astro';
+import Hero from '../components/home/Hero.astro';
+import GoldCrypto from '../components/home/GoldCrypto.astro';
+import IndianMarkets from '../components/home/IndianMarkets.astro';
+import OnAir from '../components/home/OnAir.astro';
+import OffersPreview from '../components/home/OffersPreview.astro';
+import CommunityBanner from '../components/CommunityBanner.astro';
+import ChannelsContact from '../components/home/ChannelsContact.astro';
+---
+
+<BaseLayout
+  title={`${SITE.name} — Gold & Crypto Offers, Live Sessions & Trading Community`}
+  fullTitle
+  description={`${SITE.name}: exclusive gold and crypto platform benefits (ELEFIN, SHARK EXCHANGE, COINSWITCH), Indian market offers, live sessions and a free Telegram trading community with ${FOUNDER.name}.`}
+  isHome
+>
+  <div class="top-ticker"><Ticker /></div>
+  <Hero />
+  <GoldCrypto />
+  <IndianMarkets />
+  <OnAir />
+  <OffersPreview />
+  <CommunityBanner location="home_community" />
+  <ChannelsContact />
+</BaseLayout>
+
+<style>
+  .top-ticker { padding-top: var(--header-h); }
+</style>
