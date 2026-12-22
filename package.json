@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "og": "node scripts/generate-og.mjs",
     "qa": "node scripts/qa.mjs",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "placeholders": "node scripts/generate-placeholders.mjs"
   },
   "engines": {
     "node": ">=22.23.4"

@@ -1,10 +1,11 @@
 ---
 /**
  * Interim Trade with Ankit logo: a small mark (three ascending gold candles) + wordmark.
- * TODO(client): replace with the official logo when supplied (keep the same props/sizes).
+ * When the official logo is supplied, set SITE_LOGO in src/config/assets.ts and it is used instead.
  * The names come from src/config/founder.ts, so the Srujan site gets its own wordmark.
  */
 import { FOUNDER } from '../config/founder';
+import { SITE_LOGO } from '../config/assets';
 
 interface Props {
   size?: 'sm' | 'md' | 'lg';
@@ -13,10 +14,15 @@ interface Props {
   class?: string;
 }
 const { size = 'md', markOnly = false, class: cls } = Astro.props;
+const official = SITE_LOGO.src && !SITE_LOGO.placeholder ? SITE_LOGO : null;
 const uid = `lg-${size}-${Math.random().toString(36).slice(2, 7)}`;
 ---
 
 <span class:list={['logo', `logo--${size}`, cls]}>
+  {official ? (
+    <img class="logo__img" src={official.src} alt="" width={official.width} height={official.height} />
+  ) : (
+    <Fragment>
   <svg class="logo__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id={uid} x1="0" y1="0" x2="1" y2="1">
@@ -45,11 +51,16 @@ const uid = `lg-${size}-${Math.random().toString(36).slice(2, 7)}`;
       </span>
     )
   }
+    </Fragment>
+  )}
   <span class="sr-only">{FOUNDER.brand}</span>
 </span>
 
 <style>
   .logo { display: inline-flex; align-items: center; gap: 0.6rem; line-height: 1; }
+  .logo__img { display: block; width: auto; height: 36px; }
+  .logo--sm .logo__img { height: 32px; }
+  .logo--lg .logo__img { height: 56px; }
   .logo__mark { flex: none; width: 36px; height: 36px; }
   .logo__word { display: grid; gap: 0.18rem; }
   .logo__pre { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-3); }

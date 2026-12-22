@@ -7,7 +7,7 @@ export const SITE = {
   shortName: FOUNDER.brand,
   handle: FOUNDER.handle,
   /** Default meta description (≈150 chars). */
-  description: `${FOUNDER.brand} — exclusive gold and crypto platform benefits, live trading sessions and a free trading community with ${FOUNDER.name}.`,
+  description: `${FOUNDER.brand} — gold & crypto live trading in Hindi with ${FOUNDER.name}. Platform benefits, live sessions (${FOUNDER.schedule.short}) and a free trading community.`,
   locale: 'en_IN',
   lang: 'en-IN',
   themeColor: '#111111',

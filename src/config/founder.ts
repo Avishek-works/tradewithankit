@@ -3,12 +3,16 @@
  *  FOUNDER — everything personal to this site lives here.
  * ─────────────────────────────────────────────────────────────
  * To build "Trade with Srujan" from this codebase, replace this file, the links in
- * links.ts, the brand list in partners.ts and the images in /public/founder.
+ * links.ts, the brand list in partners.ts and the assets listed in assets.ts.
  *
- * Rules (from the brief): use only client-supplied facts. Anything not yet supplied is
- * written as [[placeholder]] and shows a visible "to be confirmed" marker on the site.
- * Never add trading results, credentials, returns or achievements that were not supplied.
+ * Source: the client-confirmed text of Ankit's YouTube channel description (Dec 2026) and the
+ * project brief (Ankit Jain is one of the founders of Market Breakout Live).
+ * Rules: use only client-supplied facts. Anything not yet supplied is written as [[placeholder]]
+ * and shows a visible "to be confirmed" marker on the site. Never add years of experience,
+ * profits, win rates, subscriber milestones, awards, qualifications or achievements.
  */
+
+import { FOUNDER_PHOTO } from './assets';
 
 export interface FounderPhoto {
   src: string;
@@ -40,48 +44,66 @@ export const FOUNDER = {
   /** Verified (client brief): Ankit Jain is one of the founders of Market Breakout Live. */
   role: 'Co-founder, Market Breakout Live (MBL)',
 
+  /** Confirmed (channel description). */
+  positioning: 'Gold & Crypto Live Trading in Hindi.',
+  language: 'Hindi',
+  /** Confirmed primary markets (channel description). */
+  markets: ['Gold (XAUUSD)', 'Bitcoin (BTC)', 'Cryptocurrency'],
+  /** Confirmed content focus (channel description), in the client's order. */
+  focus: [
+    'Live trading during the New York session',
+    'Price action analysis',
+    'Important market levels',
+    'Intraday trading setups',
+    'Entry, stop-loss and target explanations',
+    'The reasoning behind each trading setup',
+    'US economic events — CPI, NFP and Federal Reserve announcements',
+    'How gold and crypto react to those events',
+    'Practical risk management',
+    'Trading psychology',
+  ],
   /**
-   * Portrait. TODO(client): supply a photo (min. 800×1000, 4:5) → /public/founder/ankit.jpg and set:
-   *   { src: '/founder/ankit.jpg', alt: 'Ankit Jain', width: 800, height: 1000 }
+   * Published live-session schedule (channel description). Always presented as the
+   * published schedule — never as proof that a stream is live right now.
    */
-  photo: null as FounderPhoto | null,
+  schedule: { days: 'Monday to Friday', time: '7 PM – 10 PM IST', short: 'Mon–Fri · 7–10 PM IST' },
+  /** Channel-description disclaimer, written in the third person for the website. */
+  disclaimer:
+    'Content is for educational purposes only, not personalised investment advice. Trading involves significant risk of loss. Ankit Jain is not a SEBI-registered investment adviser.',
 
-  /** About page: one short, personal introduction. */
+  /** Portrait — set in assets.ts (FOUNDER_PHOTO). Null = monogram placeholder card. */
+  photo: (FOUNDER_PHOTO.src && !FOUNDER_PHOTO.placeholder
+    ? { src: FOUNDER_PHOTO.src, alt: 'Ankit Jain', width: FOUNDER_PHOTO.width, height: FOUNDER_PHOTO.height }
+    : null) as FounderPhoto | null,
+
+  /** About page: concise introduction, built only from the confirmed channel description. */
   intro:
-    '[[A short, first-person introduction from Ankit — who he is, what he trades and why he started Trade with Ankit. To be supplied by the client.]]',
+    'Ankit Jain trades gold and crypto live, in Hindi. During the New York session he walks through price action and the important market levels, and explains each intraday setup — the entry, the stop-loss, the target and the reasoning behind it.',
+  introMore:
+    'Sessions also cover how gold and crypto react to US economic events such as CPI, NFP and Federal Reserve announcements, along with practical risk management and trading psychology.',
 
-  /** About page timeline. Titles follow the brief; the text is supplied by the client. */
+  /** About page timeline. Confirmed items are plain text; the rest are client placeholders. */
   journey: [
     {
       period: '[[Year]]',
       title: 'How it started',
-      text: '[[How Ankit’s journey in the markets began — to be supplied.]]',
+      text: '[[How Ankit’s journey in the markets began — to be supplied by the client.]]',
     },
     {
       period: '[[Year]]',
-      title: 'Into the markets',
-      text: '[[Trading and market interests — gold, crypto, Indian markets — in Ankit’s own words.]]',
-    },
-    {
-      period: '[[Year]]',
-      title: 'Building an audience',
-      text: '[[How the audience grew — channels, live sessions, milestones the client wishes to share.]]',
-    },
-    {
-      period: '[[Year]]',
-      title: 'Growing the community',
-      text: 'Co-founded Market Breakout Live (MBL) with Srujan. [[Year and any further detail to be confirmed by the client.]]',
+      title: 'Market Breakout Live',
+      text: 'Co-founded Market Breakout Live (MBL). [[Year and any further detail to be supplied by the client.]]',
     },
     {
       period: 'Today',
       title: 'Trade with Ankit',
-      text: '[[Why Trade with Ankit was started and what it focuses on — to be supplied.]]',
+      text: 'Gold & crypto live trading in Hindi — Monday to Friday, 7 PM – 10 PM IST (published schedule).',
     },
   ] satisfies JourneyChapter[],
 
   /** About page: what the platform is for. Describes the site itself — no claims. */
   community: {
-    heading: 'Built for everyday traders.',
-    text: 'Trade with Ankit brings together platform benefits, live sessions and a free trading community — for beginners and experienced traders alike, with a focus on gold and crypto. Everything shared here is for learning, never as tips.',
+    heading: 'Learn the reasoning, together.',
+    text: 'Trade with Ankit brings together live sessions, platform benefits and a free Telegram community, with a focus on gold and crypto. Everything shared here is for learning — never as tips.',
   },
 };

@@ -117,7 +117,14 @@ for (const [path, formId, fill] of [
   const sizes = await page.evaluate(() => [document.querySelector('#gold-crypto .bcard').offsetHeight, document.querySelector('#indian-markets .im__row').offsetHeight]);
   check('Home: Indian Markets less prominent than Gold & Crypto', sizes[1] < sizes[0] / 2, sizes.join(' vs '));
   check('Home: exactly one featured offer', (await page.locator('#offers [data-campaign]:not([hidden])').count()) === 1);
-  check('Home: Live Now honest offline state (no fake stream)', /offline/i.test((await page.locator('#live [data-state-tag]').textContent()) ?? '') && (await page.locator('#live iframe').count()) === 0);
+  const tagText = ((await page.locator('#live [data-state-tag]').textContent()) ?? '').trim();
+  check('Home: Live Now never claims “live” without the API (shows schedule or latest video)', !/live now/i.test(tagText) && (await page.locator('#live iframe').count()) === 0, tagText);
+  check('Home: published schedule shown (Mon–Fri 7–10 PM IST)', /Monday to Friday, 7 PM – 10 PM IST/.test(await page.locator('#live').innerText()) && /Mon–Fri · 7–10 PM IST/.test(await page.locator('.hero').innerText()));
+  check('Home: hero positioning', /Gold & Crypto Live Trading/.test(await page.locator('h1').innerText()) && /Understand the market\. Follow the levels\. Learn the reasoning\./.test(await page.locator('.hero').innerText()));
+  const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  for (const [label, url] of [['YouTube', 'https://www.youtube.com/@TradingwithAnkitYT'], ['Telegram channel', 'https://t.me/tradewankit'], ['Telegram community', 'https://t.me/addlist/P5KUfoiTKA44MDI9'], ['Instagram', 'https://www.instagram.com/ankit_jain__aj/']])
+    check(`Home: ${label} link configured`, hrefs.some((h) => h?.startsWith(url)));
+  check('Footer: SEBI / educational disclaimer visible', /not a SEBI-registered investment adviser/.test(await page.locator('footer').innerText()));
   check('Home: community heading + Telegram link', /Trade together\. Grow together\./.test(await page.locator('.community h2').innerText()) && /t\.me\//.test((await page.locator('.community .btn').getAttribute('href')) ?? ''));
   check('Home: support hours shown', /Monday – Friday, 9 AM – 9 PM IST/.test(await page.locator('#channels').innerText()));
   check('Home: no floating WhatsApp button', (await page.locator('.wa-fab, [data-wa-fab]').count()) === 0);
@@ -173,10 +180,10 @@ for (const [path, formId, fill] of [
 /* 7. Brand pages: steps, links, poster layout, FAQ, disclosures, bottom bar */
 const BRANDS = {
   elefin: { steps: 3, account: /partners\.elefin\.com/, extra: [['Claim on Telegram', /t\.me\/MBLGoldBot/]], text: [/Minimum deposit 50\$/, /deposit alone may not qualify/] },
-  'shark-exchange': { steps: 3, account: /sharkexchange\.in/, form: 'shark-claim', text: [/Make your first trade/i] },
-  coinswitch: { steps: 2, account: null, form: 'coinswitch-claim', text: [/Claim your benefits/] },
+  'shark-exchange': { steps: 3, account: /sharkexchange\.in/, form: 'shark-claim', text: [/Complete your first trade/i] },
+  coinswitch: { steps: 3, account: null, extra: [['Join Telegram', /t\.me\/addlist\//]], form: 'coinswitch-claim', text: [/Claim your benefits/, /Join the community/] },
   lemonn: { steps: 3, account: /lemonn\.co\.in/, extra: [['Join the VIP Club', /mbl-trading-club\.vercel\.app/], ['Pro Intraday Course', /mbl-trading-course\.vercel\.app/]], text: [/Join VIP Trading Club/i, /Get Pro Intraday Course/i] },
-  ind: { steps: 2, account: /indmoney\.onelink\.me/, form: 'ind-claim', text: [/Claim your benefits/] },
+  ind: { steps: 3, account: /indmoney\.onelink\.me/, extra: [['Join Telegram', /t\.me\/addlist\//]], form: 'ind-claim', text: [/Claim your benefits/, /Join the community/, /free MBL Telegram community/] },
 };
 for (const [slug, b] of Object.entries(BRANDS)) {
   const page = await newPage({ viewport: { width: 1440, height: 900 } });
@@ -196,6 +203,9 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   if (b.form) check(`${slug}: claim form present`, (await page.locator(`form[data-form="${b.form}"]`).count()) === 1);
   const lay = await page.locator('#offer').evaluate((e) => { const a = e.querySelector('.offer__poster').getBoundingClientRect(), c = e.querySelector('.offer__copy').getBoundingClientRect(); return { left: a.left < c.left, w: Math.round(a.width) }; });
   check(`${slug}: campaign poster LEFT of offer details (desktop)`, lay.left && lay.w > 300, JSON.stringify(lay));
+  const img = page.locator('#offer .poster img');
+  check(`${slug}: poster slot shows the labelled placeholder file`, (await img.count()) === 1 && /-poster-placeholder\.svg$/.test((await img.getAttribute('src')) ?? '') && /placeholder/i.test((await img.getAttribute('alt')) ?? ''));
+  check(`${slug}: SEBI disclaimer in disclosures`, /not a SEBI-registered investment adviser/.test(await page.locator('#disclosures').textContent()));
   check(`${slug}: FAQ collapsed initially`, (await page.locator('.faq__item[open]').count()) === 0 && (await page.locator('.faq__item').count()) >= 5);
   await page.locator('.faq__q').first().click();
   await page.locator('.faq__q').nth(1).click();
@@ -221,9 +231,12 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   const page = await newPage({ viewport: { width: 393, height: 852 } });
   await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
   check('About: founder heading', /The person behind/.test(await page.locator('h1').innerText()));
-  check('About: 5-chapter journey timeline', (await page.locator('.tl__item').count()) === 5);
-  check('About: unsupplied facts shown as TBC placeholders', (await page.locator('.tbc').count()) >= 5);
-  check('About: community CTA to Telegram', /t\.me\//.test((await page.locator('.acomm a', { hasText: 'Telegram' }).getAttribute('href')) ?? ''));
+  check('About: journey timeline (3 chapters)', (await page.locator('.tl__item').count()) === 3);
+  check('About: unsupplied facts shown as TBC placeholders', (await page.locator('.tbc').count()) >= 3);
+  const about = await page.locator('main').innerText();
+  check('About: confirmed positioning, markets, focus and schedule', /Gold & Crypto Live Trading in Hindi\./.test(about) && /Gold \(XAUUSD\)/.test(about) && /Trading psychology/.test(about) && /7 PM – 10 PM IST/.test(about));
+  check('About: no invented credentials (years / win rate / subscribers / awards)', !/\d+\+? years|win rate|subscribers|award|certified/i.test(about), '');
+  check('About: community CTA to Telegram', /t\.me\/addlist\//.test((await page.locator('.acomm .btn', { hasText: 'Telegram' }).getAttribute('href')) ?? ''));
   await page.goto(`${base}/offers`, { waitUntil: 'networkidle' });
   check('Offers: current offers listed', (await page.locator('[data-group="live"] [data-campaign]').count()) >= 1);
   await page.locator('.hl__media').first().click();
@@ -232,6 +245,20 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   await page.goto(`${base}/offers?offers=empty`, { waitUntil: 'networkidle' });
   check('Offers: empty state', await page.locator('[data-group-empty]').isVisible());
   await page.close();
+}
+
+/* 10. No email address anywhere (client instruction) — raw HTML of every page */
+{
+  const ctx = await browser.newContext();
+  const routes = ['/', '/offers', '/about', '/contact', '/partners/elefin', '/partners/shark-exchange', '/partners/coinswitch', '/partners/lemonn', '/partners/ind', '/privacy-policy', '/terms-and-conditions', '/disclosures', '/404'];
+  const found = [];
+  for (const r of routes) {
+    const html = await (await ctx.request.get(`${base}${r}`)).text();
+    const hits = [...html.matchAll(/mailto:|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/g)].map((m) => m[0]);
+    if (hits.length) found.push(`${r}: ${[...new Set(hits)].join(', ')}`);
+  }
+  check('No email address or mailto link on any page', found.length === 0, found.join(' | '));
+  await ctx.close();
 }
 
 await browser.close();

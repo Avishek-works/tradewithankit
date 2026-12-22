@@ -48,7 +48,9 @@ if (root) {
       } else if (d.latest) {
         show(d.latest.id, 'recorded', d.latest.title);
         title.textContent = `Latest: ${d.latest.title}`;
-        sub.textContent = 'No live session right now. Watch the latest video, or check back later.';
+        sub.textContent = d.liveChecked
+          ? 'No live session right now. Watch the latest video, or check back during the published schedule.'
+          : `Watch the latest video. ${sub.dataset.schedule ?? ''}`.trim();
         watchLabel.textContent = 'Watch on YouTube';
       }
     })

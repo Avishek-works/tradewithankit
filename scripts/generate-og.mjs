@@ -39,7 +39,7 @@ const mark = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 40 40
 const chart = `<svg class="chart" viewBox="0 0 1200 170" preserveAspectRatio="none"><line x1="0" y1="80" x2="1200" y2="80" stroke="rgba(243,240,232,.18)" stroke-dasharray="3 6"/><polyline fill="none" stroke="#CBB477" stroke-opacity=".75" stroke-width="1.6" points="0,130 60,112 110,124 170,100 230,118 290,95 350,120 410,104 470,126 530,98 590,112 650,92 710,116 770,100 830,88 860,60 900,70 950,40 1000,52 1060,22 1120,30 1200,8"/></svg>`;
 
 const pages = [
-  { file: 'default', eyebrow: 'Gold · Crypto · Community', title: 'Trade smarter. <em>Unlock more.</em>', foot: [handle, 'Offers · Live · Community'] },
+  { file: 'default', eyebrow: 'Live in Hindi · Mon–Fri · 7–10 PM IST', title: 'Gold &amp; Crypto <em>Live Trading</em>', foot: [handle, 'Offers · Live · Community'] },
   { file: 'elefin', eyebrow: 'Gold & Crypto · ELEFIN', title: 'Explore a world <em>beyond the markets.</em>', foot: ['Gold · BTC · MBL VIP Club', 'Risk & terms apply'] },
   { file: 'shark-exchange', eyebrow: 'Gold & Crypto · SHARK EXCHANGE', title: 'Make your <em>first move.</em>', foot: ['First-trade benefits', 'Risk & terms apply'] },
   { file: 'coinswitch', eyebrow: 'Crypto · COINSWITCH', title: 'Open. Trade crypto. <em>Unlock.</em>', foot: ['Crypto benefits', 'Risk & terms apply'] },

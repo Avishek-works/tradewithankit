@@ -96,7 +96,7 @@ export const FORMS: Record<FormId, FormDef> = {
     ],
     success: {
       title: 'Request received!',
-      message: 'Your request has been received. Our team will review it and get back to you within 48 hours.',
+      message: 'Congratulations! Your request has been received. Our team will review it and get back to you within 48 hours.',
     },
   },
 
@@ -126,7 +126,7 @@ export const FORMS: Record<FormId, FormDef> = {
     ],
     success: {
       title: 'Request received!',
-      message: 'Your request has been received. Our team will review it and get back to you within 48 hours.',
+      message: 'Congratulations! Your request has been received. Our team will review it and get back to you within 48 hours.',
     },
   },
 
@@ -145,7 +145,7 @@ export const FORMS: Record<FormId, FormDef> = {
     ],
     success: {
       title: 'Request received!',
-      message: 'Your request has been received. Our team will review it and get back to you within 48 hours.',
+      message: 'Congratulations! Your request has been received. Our team will review it and get back to you within 48 hours.',
     },
   },
 };

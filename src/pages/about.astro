@@ -1,20 +1,23 @@
 ---
 /**
  * About — “The person behind Trade with Ankit”. Personal, compact, no corporate tone.
- * All content comes from src/config/founder.ts. Only client-supplied facts; anything not yet
- * supplied is a visible [[placeholder]]. No credentials, results or milestones are invented.
+ * All content comes from src/config/founder.ts: only the client-confirmed channel description and
+ * brief. Anything not yet supplied is a visible [[placeholder]]. No years of experience, results,
+ * win rates, subscriber milestones, awards or qualifications are stated.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FOUNDER } from '../config/founder';
 import { SITE, AVAIL_OFFERS_HREF } from '../config/site';
-import { LINKS } from '../config/links';
-import { breadcrumbLd } from '../lib/seo';
-import { absolute } from '../lib/seo';
+import { LINKS, confirmedSocials } from '../config/links';
+import { EDU_DISCLAIMER } from '../config/legal';
+import { breadcrumbLd, absolute } from '../lib/seo';
 import { rich, plain } from '../lib/text';
 import Cta from '../components/Cta.astro';
+import Icon from '../components/Icon.astro';
 import MarketBackdrop from '../components/MarketBackdrop.astro';
 
 const photo = FOUNDER.photo;
+const socials = confirmedSocials();
 const ld = [
   breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'About', path: '/about' }], Astro.site),
   {
@@ -27,6 +30,7 @@ const ld = [
       name: FOUNDER.name,
       jobTitle: 'Co-founder',
       worksFor: { '@type': 'Organization', name: 'Market Breakout Live' },
+      sameAs: socials.map((s) => s.href),
       ...(photo ? { image: absolute(photo.src, Astro.site) } : {}),
     },
   },
@@ -35,7 +39,7 @@ const ld = [
 
 <BaseLayout
   title={`About ${FOUNDER.name}`}
-  description={`The person behind ${SITE.name}: ${FOUNDER.name}, ${FOUNDER.role}. The journey, and the trading community behind the platform.`}
+  description={`${FOUNDER.name} — ${FOUNDER.positioning} Live sessions ${FOUNDER.schedule.days}, ${FOUNDER.schedule.time}: price action, key levels and the reasoning behind each setup.`}
   ogImage="/og/about.png"
   ogType="profile"
   jsonLd={ld}
@@ -59,12 +63,38 @@ const ld = [
         <p class="kicker">About</p>
         <h1 id="ahero-title" class="display-l">The person behind <em>{SITE.name}</em></h1>
         <p class="ahero__name">{FOUNDER.name} <span>· {FOUNDER.role}</span></p>
-        <p class="lead" set:html={rich(FOUNDER.intro)} />
+        <p class="ahero__pos">{FOUNDER.positioning}</p>
+        <p class="lead">{FOUNDER.intro}</p>
+        <p class="body">{FOUNDER.introMore}</p>
       </div>
     </div>
   </section>
 
-  <section class="section section--tight journey" aria-labelledby="journey-title">
+  <section class="section section--tight sess" aria-labelledby="sess-title">
+    <div class="container sess__grid">
+      <div class="sess__main">
+        <h2 id="sess-title" class="display-m">What the sessions <em>cover</em></h2>
+        <ul class="sess__markets" role="list" aria-label="Primary markets">
+          {FOUNDER.markets.map((m) => <li>{m}</li>)}
+        </ul>
+        <ul class="sess__focus" role="list">
+          {FOUNDER.focus.map((f) => (<li><Icon name="check" size={16} /><span>{f}</span></li>))}
+        </ul>
+      </div>
+
+      <aside class="sched" aria-labelledby="sched-title">
+        <p class="kicker" id="sched-title">Published live schedule</p>
+        <p class="sched__days">{FOUNDER.schedule.days}</p>
+        <p class="sched__time">{FOUNDER.schedule.time}</p>
+        <p class="micro sched__note">Live in {FOUNDER.language}, during the New York session. This is the published schedule — check YouTube to see whether a session is live right now.</p>
+        <Cta href={LINKS.youtube} variant="primary" iconLeft="youtube" icon={null} block pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'about_schedule' }}>
+          Watch on YouTube
+        </Cta>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--tight journey theme-ink-2" aria-labelledby="journey-title">
     <div class="container container--narrow">
       <h2 id="journey-title" class="display-m">The <em>journey</em></h2>
       <ol class="tl" role="list">
@@ -87,7 +117,7 @@ const ld = [
     </div>
   </section>
 
-  <section class="section section--tight acomm theme-ink-2" aria-labelledby="acomm-title">
+  <section class="section section--tight acomm" aria-labelledby="acomm-title">
     <div class="container container--narrow acomm__inner">
       <p class="kicker">The community</p>
       <h2 id="acomm-title" class="display-m">{plain(FOUNDER.community.heading)}</h2>
@@ -98,7 +128,21 @@ const ld = [
         </Cta>
         <Cta href={AVAIL_OFFERS_HREF} variant="ghost" icon="arrow-right" track="explore_offers_click" trackData={{ location: 'about' }}>Explore gold &amp; crypto offers</Cta>
       </div>
-      <p class="micro acomm__note">Content shared by {SITE.name} is for education only and is not investment advice. <a href="/disclosures">Disclosures</a></p>
+      {
+        socials.length > 0 && (
+          <ul class="acomm__social" role="list" aria-label={`Follow ${FOUNDER.name}`}>
+            {socials.map((s) => (
+              <li>
+                <a href={s.href} target="_blank" rel="noopener noreferrer" data-track={`${s.id}_click`} data-track-location="about">
+                  <Icon name={s.id} size={16} />
+                  {s.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      <p class="micro acomm__note">{EDU_DISCLAIMER} <a href="/disclosures">Disclosures</a></p>
     </div>
   </section>
 </BaseLayout>
@@ -122,9 +166,23 @@ const ld = [
   }
   .ahero__ph > span:first-child { font-size: 4rem; font-weight: 800; background: var(--g-metal); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .ahero__phtag { position: absolute; top: 0.7rem; left: 0.7rem; padding: 0.25rem 0.5rem; font-size: 0.68rem; font-weight: 600; color: var(--text-3); border: 1px dashed var(--line-2); border-radius: 999px; }
-  .ahero__copy { display: grid; gap: 0.7rem; justify-items: start; max-width: 40rem; }
+  .ahero__copy { display: grid; gap: 0.6rem; justify-items: start; max-width: 42rem; }
   .ahero__name { font-size: 1rem; font-weight: 600; color: var(--c-ivory); }
   .ahero__name span { font-weight: 500; color: var(--text-3); }
+  .ahero__pos { font-size: 1.0625rem; font-weight: 600; color: var(--c-gold-text); }
+
+  /* Sessions */
+  .sess__grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.25rem clamp(1.5rem, 5vw, 3.5rem); align-items: start; }
+  .sess__main { display: grid; gap: 0.9rem; }
+  .sess__markets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .sess__markets li { padding: 0.3rem 0.7rem; font-size: 0.8125rem; font-weight: 600; color: var(--c-gold-text); background: var(--c-gold-soft); border: 1px solid var(--c-gold-line); border-radius: 999px; }
+  .sess__focus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.1rem 1.5rem; }
+  .sess__focus li { display: grid; grid-template-columns: auto 1fr; gap: 0.55rem; align-items: start; padding: 0.55rem 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.45; color: var(--text-2); }
+  .sess__focus :global(svg) { margin-top: 0.2rem; color: var(--c-gold-text); }
+  .sched { display: grid; gap: 0.35rem; padding: 1.1rem 1.15rem; background: var(--c-ink-3); border: 1px solid var(--c-gold-line); border-radius: 14px; }
+  .sched__days { font-size: 1.0625rem; font-weight: 600; }
+  .sched__time { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem); font-weight: 700; letter-spacing: -0.01em; color: var(--c-gold-text); line-height: 1.15; }
+  .sched__note { margin: 0.2rem 0 0.5rem; }
 
   /* Timeline */
   .journey h2 { margin-bottom: 1rem; }
@@ -140,14 +198,21 @@ const ld = [
 
   .acomm__inner { display: grid; gap: 0.6rem; justify-items: start; }
   .acomm__ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.3rem; }
+  .acomm__social { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-top: 0.4rem; }
+  .acomm__social a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-size: 0.875rem; font-weight: 600; color: var(--text-2); text-decoration: none; }
+  .acomm__social a:hover { color: var(--c-gold-text); }
   .acomm__note { margin-top: 0.4rem; }
   .acomm__note a { color: var(--text-2); }
 
+  @media (max-width: 860px) {
+    .sess__grid { grid-template-columns: 1fr; }
+  }
   @media (max-width: 700px) {
     .ahero__grid { grid-template-columns: 1fr; }
     .ahero__photo { width: 132px; }
     .ahero__ph > span:first-child { font-size: 2.6rem; }
     .ahero__phtag { top: auto; bottom: 0.5rem; left: 0.5rem; font-size: 0.6rem; }
+    .sess__focus { grid-template-columns: 1fr; }
     .acomm__ctas { display: grid; width: 100%; }
     .acomm__ctas :global(.btn) { width: 100%; }
   }

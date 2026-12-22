@@ -5,6 +5,10 @@
  * here unless the client supplies them.
  */
 import { SITE } from './site';
+import { FOUNDER } from './founder';
+
+/** Client-confirmed educational/risk disclaimer (from the channel description). */
+export const EDU_DISCLAIMER = FOUNDER.disclaimer;
 
 export const RISK_SHORT =
   'Trading and investments involve market risks. Returns are not guaranteed. Please review the applicable terms and risks before participating.';
@@ -32,6 +36,6 @@ export const RISK_SECTIONS: { title: string; text: string }[] = [
   },
   {
     title: 'Not advice · no guarantees',
-    text: `${SITE.name} content is for education and information only. It is not investment advice or a recommendation to buy or sell anything. ${SITE.name} is not a broker, exchange or registered adviser unless stated otherwise [[client to confirm regulatory status]]. Offers and benefits depend on each platform’s terms and are not guaranteed. Past performance does not indicate future results.`,
+    text: `${SITE.name} content is for educational purposes only, not personalised investment advice or a recommendation to buy or sell anything. Trading involves significant risk of loss. ${FOUNDER.name} is not a SEBI-registered investment adviser, and ${SITE.name} is not a broker or an exchange. Offers and benefits depend on each platform’s terms and are not guaranteed. Past performance does not indicate future results.`,
   },
 ];

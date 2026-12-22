@@ -3,18 +3,20 @@
  * Sections 07 + 08 in one compact block:
  *  • Channels — YouTube, Telegram and any other verified socials (only real links are listed;
  *    a channel whose link is still pending is shown as “coming soon”, never invented).
- *  • Contact — WhatsApp, email (only if supplied), support hours, link to the contact form.
+ *  • Contact — WhatsApp, support hours, link to the contact form. No email is shown (client instruction).
  */
-import { EMAIL, LINKS, confirmedSocials, mailHref, whatsappHref } from '../../config/links';
+import { LINKS, confirmedSocials, whatsappHref } from '../../config/links';
+import { FOUNDER } from '../../config/founder';
 import { SUPPORT_HOURS } from '../../config/site';
 import Cta from '../Cta.astro';
 import Icon from '../Icon.astro';
 
 const extra = confirmedSocials().filter((s) => s.id !== 'youtube' && s.id !== 'telegram');
 const channels = [
-  { id: 'youtube', name: 'YouTube', desc: 'Live sessions & videos', href: LINKS.youtubeSubscribe, track: 'youtube_click', pending: 'The YouTube channel link' },
-  { id: 'telegram', name: 'Telegram', desc: 'Free trading community', href: LINKS.telegram, track: 'telegram_join_click', pending: 'The Telegram community link' },
-  ...extra.map((s) => ({ id: s.id, name: s.label, desc: 'Follow', href: s.href, track: `${s.id}_click`, pending: s.label })),
+  { id: 'youtube', icon: 'youtube', name: 'YouTube', desc: `Live · ${FOUNDER.schedule.short}`, href: LINKS.youtube, track: 'youtube_click', pending: 'The YouTube channel link' },
+  { id: 'telegram-community', icon: 'telegram', name: 'Telegram community', desc: 'Free trading community', href: LINKS.telegram, track: 'telegram_join_click', pending: 'The Telegram community link' },
+  { id: 'telegram-channel', icon: 'telegram', name: 'Telegram channel', desc: 'Updates & announcements', href: LINKS.telegramChannel, track: 'telegram_channel_click', pending: 'The Telegram channel link' },
+  ...extra.map((s) => ({ id: s.id, icon: s.id, name: s.label, desc: 'Follow', href: s.href, track: `${s.id}_click`, pending: s.label })),
 ];
 const wa = whatsappHref();
 ---
@@ -29,7 +31,7 @@ const wa = whatsappHref();
             const attrs = { 'data-track': c.track, 'data-track-location': 'channels' };
             const inner = (
               <>
-                <span class="ch__icon"><Icon name={c.id} size={20} /></span>
+                <span class="ch__icon"><Icon name={c.icon} size={20} /></span>
                 <span class="ch__text">
                   <span class="ch__name">{c.name}</span>
                   <span class="ch__desc">{c.href ? c.desc : 'Link coming soon'}</span>
@@ -59,11 +61,6 @@ const wa = whatsappHref();
           <Cta href={wa} variant="green" size="sm" iconLeft="whatsapp" icon={null} pendingLabel="WhatsApp support" track="whatsapp_click" trackData={{ location: 'home_contact' }}>
             WhatsApp us
           </Cta>
-          {EMAIL && (
-            <Cta href={mailHref()} variant="ghost" size="sm" iconLeft="mail" icon={null} track="email_click" trackData={{ location: 'home_contact' }}>
-              {EMAIL}
-            </Cta>
-          )}
           <a class="link-line" href="/contact">Send a message <Icon name="arrow-right" size={14} /></a>
         </div>
       </div>

@@ -1,13 +1,16 @@
 ---
 /**
- * Campaign poster slot. Renders the client's artwork when `src` is set;
- * otherwise a composed placeholder that is unmistakably a placeholder.
+ * Campaign poster slot. Renders the client's artwork when `src` is set (or the generated,
+ * clearly-labelled placeholder file from src/config/assets.ts when `placeholder` is true);
+ * with no `src` at all, a composed placeholder that is unmistakably a placeholder.
  */
 import BreakoutChart from './BreakoutChart.astro';
 import { SITE } from '../config/site';
 
 interface Props {
   src?: string | null;
+  /** True while `src` is a labelled placeholder file, not the client's final artwork. */
+  placeholder?: boolean;
   alt: string;
   title: string;
   partner?: string | null;
@@ -18,13 +21,13 @@ interface Props {
   class?: string;
   eager?: boolean;
 }
-const { src, alt, title, partner, tone = 'neutral', ratio = '4/5', size = 'sm', seed = 3, class: cls, eager = false } = Astro.props;
+const { src, placeholder = false, alt, title, partner, tone = 'neutral', ratio = '4/5', size = 'sm', seed = 3, class: cls, eager = false } = Astro.props;
 ---
 
 <div class:list={['poster', `poster--${tone}`, `poster--${size}`, cls]} style={`--ratio:${ratio}`}>
   {
     src ? (
-      <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      <img src={src} alt={placeholder ? `${alt} (placeholder — final artwork to be supplied)` : alt} loading={eager ? 'eager' : 'lazy'} decoding="async" data-placeholder={placeholder ? '' : undefined} />
     ) : (
       <div class="poster__ph" role="img" aria-label={`${alt} (placeholder)`}>
         <div class="poster__chart" aria-hidden="true">

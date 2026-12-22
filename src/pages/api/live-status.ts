@@ -10,6 +10,7 @@
  */
 import type { APIRoute } from 'astro';
 import { env } from '../../lib/env';
+import { YOUTUBE_CHANNEL_ID } from '../../config/links';
 
 export const prerender = false;
 
@@ -19,6 +20,8 @@ interface Video {
 }
 interface Body {
   configured: boolean;
+  /** true when a YouTube API key is set, so `live: false` really means “not live” */
+  liveChecked: boolean;
   /** true only when the YouTube API confirmed an active broadcast */
   live: boolean;
   liveVideo: Video | null;
@@ -61,15 +64,15 @@ async function liveNow(channel: string, key: string): Promise<Video | null> {
 
 export const GET: APIRoute = async () => {
   const key = env('YOUTUBE_API_KEY');
-  const channel = env('YOUTUBE_CHANNEL_ID');
-  let body: Body = { configured: false, live: false, liveVideo: null, latest: null };
+  const channel = env('YOUTUBE_CHANNEL_ID', YOUTUBE_CHANNEL_ID);
+  let body: Body = { configured: false, liveChecked: false, live: false, liveVideo: null, latest: null };
 
   if (channel) {
     if (cache && Date.now() - cache.at < 180_000) {
       body = cache.body;
     } else {
       const [latest, liveVideo] = await Promise.all([latestUpload(channel), key ? liveNow(channel, key) : Promise.resolve(null)]);
-      body = { configured: true, live: Boolean(liveVideo), liveVideo, latest };
+      body = { configured: true, liveChecked: Boolean(key), live: Boolean(liveVideo), liveVideo, latest };
       cache = { at: Date.now(), body };
     }
   }

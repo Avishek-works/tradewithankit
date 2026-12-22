@@ -1,6 +1,6 @@
 ---
 /** Short risk line always visible; full disclosure expands. Used in the footer on every page. */
-import { AFFILIATE_SHORT, RISK_SECTIONS, RISK_SHORT } from '../config/legal';
+import { AFFILIATE_SHORT, EDU_DISCLAIMER, RISK_SECTIONS, RISK_SHORT } from '../config/legal';
 import { rich } from '../lib/text';
 import Icon from './Icon.astro';
 ---
@@ -18,6 +18,7 @@ import Icon from './Icon.astro';
       <p><a href="/disclosures">Read all disclosures</a></p>
     </div>
   </details>
+  <p class="risk__aff"><strong>Educational content</strong> {EDU_DISCLAIMER}</p>
   <p class="risk__aff"><strong>Affiliate disclosure</strong> {AFFILIATE_SHORT} <a href="/disclosures#affiliate">Learn more</a></p>
 </div>
 

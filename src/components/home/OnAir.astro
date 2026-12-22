@@ -1,27 +1,30 @@
 ---
 /**
- * Live Now (MBL approach). Honest states — never a fake stream or invented schedule:
+ * Live Now (MBL approach). Honest states — never a fake stream:
  *  • live      – YouTube API confirmed a broadcast  → embeds it, tagged LIVE NOW
  *  • recorded  – latest upload from the channel feed → thumbnail, tagged LATEST VIDEO
- *  • offline   – nothing configured / not live      → a plain card linking to the channel
+ *  • default   – live status unknown                 → the PUBLISHED schedule + a card linking to
+ *                the channel. It never says “offline” or “live” without the YouTube API confirming it.
  * Needs YOUTUBE_CHANNEL_ID (+ YOUTUBE_API_KEY for live detection). See .env.example.
  * The channel URL itself lives in src/config/links.ts (LINKS.youtube).
  */
 import { LINKS } from '../../config/links';
 import { SITE } from '../../config/site';
+import { FOUNDER } from '../../config/founder';
 import Cta from '../Cta.astro';
 import Icon from '../Icon.astro';
 import TrendMotif from '../TrendMotif.astro';
 
 const channel = LINKS.youtube;
 const handle = channel ? channel.replace(/^https?:\/\/(www\.)?youtube\.com\//, '') : null;
+const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedule.time}.`;
 ---
 
 <section id="live" class="section section--tight onair theme-ink-2" aria-labelledby="onair-title" data-onair>
   <div class="container">
     <header class="onair__head">
       <h2 id="onair-title" class="display-m">Live <em>Now</em></h2>
-      <p class="onair__state" data-state-tag>Offline</p>
+      <p class="onair__state" data-state-tag>{FOUNDER.schedule.short}</p>
     </header>
 
     <div class="onair__grid">
@@ -50,8 +53,8 @@ const handle = channel ? channel.replace(/^https?:\/\/(www\.)?youtube\.com\//, '
       </div>
 
       <div class="onair__copy">
-        <h3 class="display-xs" data-video-title>No live session right now</h3>
-        <p class="body" data-video-sub>Live sessions are streamed on YouTube. Follow the channel, or join the free Telegram community for updates.</p>
+        <h3 class="display-xs" data-video-title>Gold &amp; crypto live sessions on YouTube</h3>
+        <p class="body" data-video-sub data-schedule={schedule}>{schedule} Live in {FOUNDER.language}, during the New York session. Open YouTube to see whether a session is live right now.</p>
         <div class="onair__ctas">
           <Cta href={LINKS.youtubeLive} variant="primary" iconLeft="youtube" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'on_air' }}>
             <span data-watch-label>Watch live</span>

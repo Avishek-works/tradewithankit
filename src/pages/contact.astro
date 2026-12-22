@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { EMAIL, LINKS, mailHref, whatsappHref } from '../config/links';
+import { LINKS, whatsappHref } from '../config/links';
+import { EDU_DISCLAIMER } from '../config/legal';
 import { SITE, SUPPORT_HOURS } from '../config/site';
 import { breadcrumbLd, faqLd } from '../lib/seo';
 import { plain } from '../lib/text';
@@ -12,7 +13,7 @@ import Icon from '../components/Icon.astro';
 const N = SITE.name;
 const faqs = [
   { q: `Is ${N} a broker or an exchange?`, a: `No. ${N} is a trading content and community brand. Accounts are opened and managed directly with each platform, which is responsible for its own services and KYC.` },
-  { q: `Does ${N} give investment advice?`, a: `No. ${N} content is for education and information only and is not investment advice or a recommendation to buy or sell anything. [[Client to confirm regulatory registration status, if any.]]` },
+  { q: `Does ${N} give investment advice?`, a: `No. ${EDU_DISCLAIMER}` },
   { q: 'How do the platform benefits work?', a: 'Each brand page explains the steps — usually opening an account, meeting the campaign conditions and claiming. Benefits are subject to verification and the platform’s terms.' },
   { q: 'Will anyone ever ask for my password or OTP?', a: `Never. ${N} will never ask for passwords, OTPs, PINs, private keys or wallet recovery phrases. If anyone claiming to be ${N} asks, do not share them and report it to us.` },
 ];
@@ -50,24 +51,11 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
             </div>
             <Cta href={whatsappHref()} variant="green" size="sm" icon="arrow-up-right" pendingLabel="WhatsApp support" track="whatsapp_click" trackData={{ location: 'contact_page' }}>Chat now</Cta>
           </li>
-          {
-            EMAIL && (
-              <li class="way">
-                <span class="way__icon"><Icon name="mail" size={20} /></span>
-                <div class="way__text">
-                  <p class="label">Email</p>
-                  <h2 class="way__name">{EMAIL}</h2>
-                  <p>For detailed questions.</p>
-                </div>
-                <Cta href={mailHref()} variant="ghost" size="sm" icon="arrow-up-right" track="email_click" trackData={{ location: 'contact_page' }}>Email</Cta>
-              </li>
-            )
-          }
           <li class="way">
             <span class="way__icon"><Icon name="telegram" size={20} /></span>
             <div class="way__text">
               <p class="label">Community</p>
-              <h2 class="way__name">Telegram</h2>
+              <h2 class="way__name">Telegram community</h2>
               <p>Join the free trading community.</p>
             </div>
             <Cta href={LINKS.telegram} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'contact_page' }}>Join</Cta>
@@ -77,9 +65,27 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
             <div class="way__text">
               <p class="label">Live</p>
               <h2 class="way__name">YouTube</h2>
-              <p>Live sessions and replays.</p>
+              <p>Live sessions, Mon–Fri · 7–10 PM IST (published schedule).</p>
             </div>
             <Cta href={LINKS.youtube} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'contact_page' }}>Watch</Cta>
+          </li>
+          <li class="way">
+            <span class="way__icon"><Icon name="telegram" size={20} /></span>
+            <div class="way__text">
+              <p class="label">Updates</p>
+              <h2 class="way__name">Telegram channel</h2>
+              <p>Announcements from Trade with Ankit.</p>
+            </div>
+            <Cta href={LINKS.telegramChannel} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="The Telegram channel link" track="telegram_channel_click" trackData={{ location: 'contact_page' }}>Follow</Cta>
+          </li>
+          <li class="way">
+            <span class="way__icon"><Icon name="instagram" size={20} /></span>
+            <div class="way__text">
+              <p class="label">Social</p>
+              <h2 class="way__name">Instagram</h2>
+              <p>Follow Ankit on Instagram.</p>
+            </div>
+            <Cta href={LINKS.instagram} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="Instagram" track="instagram_click" trackData={{ location: 'contact_page' }}>Follow</Cta>
           </li>
         </ul>
 

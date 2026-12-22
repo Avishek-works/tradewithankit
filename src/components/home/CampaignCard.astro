@@ -3,7 +3,6 @@
 import type { Campaign } from '../../data/campaigns';
 import { getPartner } from '../../config/partners';
 import { LINKS } from '../../config/links';
-import { SITE } from '../../config/site';
 import { STATUS_UI, dateLine, type CampaignStatus } from '../../lib/campaigns';
 import PosterArt from '../PosterArt.astro';
 import Cta from '../Cta.astro';
@@ -45,7 +44,7 @@ const dates = dateLine(status, c.startDate, c.endDate);
         <span data-status-text>{ui.label}</span>
       </span>
       {partner && <span class="campaign__partner">{partner.name}</span>}
-      {c.sample && SITE.showDraftMarkers && <span class="tag tag--sample" title="Built from the brief — client to confirm">Sample</span>}
+      {c.sample && <span class="tag tag--sample" title="Placeholder built from the brand-page details — final offer to be confirmed">Sample · details TBC</span>}
     </div>
     <h3 id={`campaign-${c.id}`} class="campaign__title">{c.title}</h3>
     <p class="campaign__desc">{c.description}</p>

@@ -6,14 +6,20 @@
  *   *word*          → gold accent (headlines)
  *   [[text]]        → visible "to be confirmed" placeholder for client input
  *
- * Partner URLs live in src/config/links.ts (PARTNER_LINKS); logos in src/config/brands.ts.
- * Do not add offer amounts, rewards or eligibility rules that the partner has not confirmed
- * in writing. Content for ELEFIN, SHARK EXCHANGE, LEMONN and IND Money follows the approved
- * Market Breakout Live brand pages; COINSWITCH follows the IND Money page.
+ * CLIENT INSTRUCTION: the ELEFIN, SHARK EXCHANGE, LEMONN and IND Money pages use the EXACT
+ * content and flows of the existing Market Breakout Live (MBL) brand pages — offer details,
+ * benefits, conditions, claim procedures, FAQs and disclosures are copied verbatim from
+ * MBL's src/config/partners.ts. Do not rewrite them; change them only when MBL's change.
+ * (Only deviation: a duplicated word in ELEFIN's SEO description was fixed.)
+ * COINSWITCH follows the IND Money page structure and claim flow; everything specific to it
+ * is a [[placeholder]] until the client supplies it.
+ * The single site-specific line is NOT_ADVICE: the client-confirmed Trade with Ankit disclaimer.
  *
+ * Partner URLs live in src/config/links.ts; logos in brands.ts; posters in assets.ts.
  * Trade with Srujan: same file without the COINSWITCH entry.
  */
 import { FOUNDER } from './founder';
+import { POSTERS, type ImageAsset } from './assets';
 
 export type PartnerSlug = 'elefin' | 'shark-exchange' | 'coinswitch' | 'lemonn' | 'ind';
 export type CategoryId = 'gold-crypto' | 'indian-markets';
@@ -50,12 +56,11 @@ export interface Partner {
     sub: string;
     ctaLabel: string;
   };
-  /** Two or three steps. */
   steps: PartnerStep[];
   offer: {
     heading: string;
     intro: string;
-    poster: { src: string | null; alt: string; ratio: '4/5' | '1/1' | '16/9' };
+    poster: { src: string | null; alt: string; ratio: '4/5' | '1/1' | '16/9'; placeholder: boolean };
     details: { label: string; value: string }[];
   };
   benefits?: { heading: string; intro: string; items: { title: string; body: string }[] };
@@ -68,7 +73,11 @@ export interface Partner {
   disclosures: string[];
 }
 
-const BRAND = FOUNDER.brand;
+/** Poster slot from the asset list (placeholder file until the client's artwork arrives). */
+function poster(asset: ImageAsset, alt: string): Partner['offer']['poster'] {
+  const ratio = asset.width > asset.height ? '16/9' : asset.width === asset.height ? '1/1' : '4/5';
+  return { src: asset.src, alt, ratio, placeholder: asset.placeholder };
+}
 
 /** ELEFIN campaign condition — change here and it updates everywhere. */
 export const ELEFIN_MIN_DEPOSIT = '50$';
@@ -77,25 +86,23 @@ export const INDIA_RISK =
   'Investments in the securities market are subject to market risks. Read all the related documents carefully before investing.';
 export const CRYPTO_RISK =
   'Crypto products and NFTs are unregulated and can be highly risky. There may be no regulatory recourse for any loss from such transactions.';
-const NOT_ADVICE = `${BRAND} content is for education and information only and is not investment advice or a recommendation to buy or sell any product. [[Client to confirm regulatory registration status, if any.]]`;
+/** Client-confirmed disclaimer (Ankit's channel description) — replaces MBL's own "not advice" line. */
+const NOT_ADVICE = FOUNDER.disclaimer;
 const OFFER_TERMS =
   'Offers and benefits are subject to the platform’s terms, eligibility checks and availability, are not guaranteed, and may be changed or withdrawn without notice.';
 const OVERSEAS =
   'Residents of India should make sure any transfer to an overseas platform complies with applicable law, including FEMA and the RBI’s Liberalised Remittance Scheme, and may refer to the RBI’s Alert List of unauthorised forex trading platforms.';
-const VDA_TAX = 'Gains on virtual digital assets may be subject to tax in India. Consult a qualified tax adviser.';
-const affiliate = (name: string, what = 'open an account') =>
-  `${BRAND} may have an affiliate or referral arrangement with ${name} and may receive compensation when you ${what} using links on this page. [[Client to confirm each arrangement.]]`;
-const FORM_DATA = 'Details submitted through this page are used only to verify and process your benefit request. See our Privacy Policy.';
 
 export const PARTNERS: Partner[] = [
-  /* ───────────────────────────── ELEFIN ───────────────────────────── */
+  /* ───────────────────────────── ELEFIN (MBL content) ───────────────────────────── */
   {
     slug: 'elefin',
     name: 'ELEFIN',
     category: 'gold-crypto',
     seo: {
-      title: `ELEFIN × ${BRAND} — Gold & BTC benefits with MBL VIP Club access`,
-      description: `Open your ELEFIN account through ${BRAND}, make the eligible deposit and claim gold, BTC and MBL VIP Club benefits on Telegram. Eligibility and risk disclosures apply.`,
+      title: 'ELEFIN × MBL — Gold & crypto MBL benefits',
+      description:
+        'Open your ELEFIN account through Market Breakout Live, complete the eligible deposit and claim MBL benefits via Telegram. Eligibility and risk disclosures apply.',
     },
     directory: {
       summary: 'Gold and BTC benefits with MBL VIP Club access.',
@@ -104,7 +111,7 @@ export const PARTNERS: Partner[] = [
     hero: {
       eyebrow: 'Gold & Crypto',
       headline: 'Explore a world *beyond the markets.*',
-      sub: 'Open an ELEFIN account for gold and crypto, make the eligible deposit and claim your Gold & BTC VIP benefits.',
+      sub: 'Open an ELEFIN account for gold and crypto, make the eligible deposit and claim your MBL benefits.',
       ctaLabel: 'Open ELEFIN account',
     },
     steps: [
@@ -114,20 +121,20 @@ export const PARTNERS: Partner[] = [
         action: { kind: 'account', label: 'Open account' },
       },
       {
-        title: 'Make your deposit',
+        title: 'Make Your Deposit',
         body: `Minimum deposit ${ELEFIN_MIN_DEPOSIT}. Read the conditions first — a deposit alone may not qualify.`,
         action: { kind: 'scroll', label: 'Read the conditions', target: 'conditions' },
       },
       {
-        title: 'Claim Gold & BTC VIP benefits',
-        body: 'Message the MBL team on Telegram to claim your gold, BTC and VIP Club benefits.',
+        title: 'Claim Gold & BTC VIP Club',
+        body: 'Message MBL on Telegram to claim your gold, BTC and VIP benefits.',
         action: { kind: 'link', label: 'Claim on Telegram', link: 'telegramClaims' },
       },
     ],
     offer: {
-      heading: 'The current *ELEFIN* campaign',
+      heading: 'The current *ELEFIN × MBL* campaign',
       intro: 'The conditions below apply to every claim.',
-      poster: { src: null, alt: 'ELEFIN gold and BTC benefits campaign poster', ratio: '4/5' },
+      poster: poster(POSTERS.elefin, 'ELEFIN × MBL campaign poster'),
       details: [
         { label: 'Benefits', value: 'Gold-related benefits · BTC-related benefits · MBL VIP Club access [[exact benefit values to be confirmed]]' },
         { label: 'Minimum deposit', value: `${ELEFIN_MIN_DEPOSIT} [[subject to campaign terms]]` },
@@ -147,7 +154,7 @@ export const PARTNERS: Partner[] = [
       heading: 'Campaign *conditions.*',
       highlight: { value: ELEFIN_MIN_DEPOSIT, label: 'Minimum eligible deposit' },
       items: [
-        'Deposit must be made into an ELEFIN account opened through the link on this page. [[Confirm]]',
+        'Deposit must be made into an ELEFIN account opened through MBL’s link. [[Confirm]]',
         '[[Whether the deposit must be maintained, and for how long.]]',
         '[[Eligible countries / regions.]]',
         '[[Campaign start and end dates.]]',
@@ -157,12 +164,12 @@ export const PARTNERS: Partner[] = [
     claim: {
       kind: 'telegram',
       heading: 'How claiming *works.*',
-      intro: 'ELEFIN claims are handled personally by the MBL team on Telegram.',
+      intro: 'Claims for ELEFIN are handled personally by the MBL team on Telegram.',
       steps: [
-        'Message the team on Telegram using the button below.',
+        'Message MBL on Telegram using the button below.',
         'Share your ELEFIN account ID and the email or mobile used to register. [[Confirm required details]]',
         'If asked, share a screenshot of your deposit confirmation — hide any balances or personal data you don’t need to share.',
-        'The team verifies with ELEFIN and confirms your eligible benefits.',
+        'We verify with ELEFIN and confirm your eligible benefits.',
       ],
     },
     faqs: [
@@ -176,11 +183,11 @@ export const PARTNERS: Partner[] = [
       },
       {
         q: 'How do I claim my benefits?',
-        a: 'Message the MBL team on Telegram with your ELEFIN account details. After verification, eligible benefits are issued under the campaign terms.',
+        a: 'Message MBL on Telegram with your ELEFIN account details. After verification, eligible benefits are issued under the campaign terms.',
       },
       {
         q: 'How long does verification take?',
-        a: 'The team aims to respond within 48 hours. Verification with ELEFIN may occasionally take longer.',
+        a: 'Our team aims to respond within 48 hours. Verification with ELEFIN may occasionally take longer.',
       },
       {
         q: 'Where can I access the VIP community?',
@@ -192,7 +199,7 @@ export const PARTNERS: Partner[] = [
       },
     ],
     disclosures: [
-      affiliate('ELEFIN', 'register or deposit'),
+      'MBL has an affiliate arrangement with ELEFIN and may receive compensation when you register or deposit using links on this page.',
       'ELEFIN is an international platform. [[ELEFIN’s regulatory status and jurisdiction — to be provided by the platform.]] It may not be regulated by Indian authorities, and Indian investor-protection mechanisms may not apply.',
       OVERSEAS,
       CRYPTO_RISK,
@@ -202,14 +209,15 @@ export const PARTNERS: Partner[] = [
     ],
   },
 
-  /* ───────────────────────────── SHARK EXCHANGE ───────────────────────────── */
+  /* ───────────────────────────── SHARK EXCHANGE (MBL content) ───────────────────────────── */
   {
     slug: 'shark-exchange',
     name: 'SHARK EXCHANGE',
     category: 'gold-crypto',
     seo: {
-      title: `SHARK EXCHANGE × ${BRAND} — First-trade benefits`,
-      description: `Open your SHARK EXCHANGE account through ${BRAND}, complete your first qualifying trade and claim your benefits with a short form. Risk disclosures apply.`,
+      title: 'SHARK EXCHANGE × MBL — First-trade MBL benefits',
+      description:
+        'Open your SHARK EXCHANGE account through Market Breakout Live, complete your first qualifying trade and claim your MBL benefits with a short form. Risk disclosures apply.',
     },
     directory: {
       summary: 'Explore trading benefits and available MBL offers.',
@@ -218,7 +226,7 @@ export const PARTNERS: Partner[] = [
     hero: {
       eyebrow: 'Gold & Crypto',
       headline: 'Make your *first move.*',
-      sub: 'Open your SHARK EXCHANGE account, complete your first trade and claim your benefits.',
+      sub: 'Open your SHARK EXCHANGE account, complete your first trade and claim your MBL benefits.',
       ctaLabel: 'Open SHARK EXCHANGE account',
     },
     steps: [
@@ -228,7 +236,7 @@ export const PARTNERS: Partner[] = [
         action: { kind: 'account', label: 'Open account' },
       },
       {
-        title: 'Make your first trade',
+        title: 'Complete your first trade',
         body: 'Make a qualifying first trade. [[Minimum size and eligible pairs TBC.]]',
         action: { kind: 'scroll', label: 'See trade details', target: 'offer' },
       },
@@ -239,9 +247,9 @@ export const PARTNERS: Partner[] = [
       },
     ],
     offer: {
-      heading: 'The current *SHARK EXCHANGE* campaign',
+      heading: 'The current *SHARK EXCHANGE × MBL* campaign',
       intro: 'Benefits are issued after your first trade is verified.',
-      poster: { src: null, alt: 'SHARK EXCHANGE first-trade campaign poster', ratio: '4/5' },
+      poster: poster(POSTERS['shark-exchange'], 'SHARK EXCHANGE × MBL campaign poster'),
       details: [
         { label: 'Benefit', value: '[[First-trade benefit — to be confirmed by SHARK EXCHANGE / MBL]]' },
         { label: 'Qualifying trade', value: '[[Minimum size, eligible pairs, time window]]' },
@@ -278,7 +286,7 @@ export const PARTNERS: Partner[] = [
       },
       {
         q: 'Where can I access the VIP community?',
-        a: 'Join the free Telegram community from any “Join Telegram” button. [[Client to confirm whether SHARK EXCHANGE users receive VIP Club access.]]',
+        a: 'Join the free MBL Telegram community from any “Join Telegram” button. [[Client to confirm whether SHARK EXCHANGE users receive VIP club access.]]',
       },
       {
         q: 'What if I haven’t received my benefits?',
@@ -286,33 +294,33 @@ export const PARTNERS: Partner[] = [
       },
     ],
     disclosures: [
-      affiliate('SHARK EXCHANGE', 'register or trade'),
+      'MBL has an affiliate arrangement with SHARK EXCHANGE and may receive compensation when you register or trade using links on this page.',
       'SHARK EXCHANGE is an international platform. [[Regulatory status, registrations and jurisdiction — to be provided by the platform.]] It may not be regulated by Indian authorities, and Indian investor-protection mechanisms may not apply.',
       CRYPTO_RISK,
-      VDA_TAX,
+      'Gains on virtual digital assets may be subject to tax in India. Consult a qualified tax adviser.',
       OVERSEAS,
       OFFER_TERMS,
       NOT_ADVICE,
     ],
   },
 
-  /* ───────────────────────────── COINSWITCH (Trade with Ankit only) ───────────────────────────── */
+  /* ──────────────── COINSWITCH (IND Money structure; specifics pending) ──────────────── */
   {
     slug: 'coinswitch',
     name: 'COINSWITCH',
     category: 'gold-crypto',
     seo: {
-      title: `COINSWITCH × ${BRAND} — Open your account & claim your benefits`,
-      description: `Open your COINSWITCH account through ${BRAND}, then submit a short form to claim the crypto benefits available to the community. Terms and risk disclosures apply.`,
+      title: `COINSWITCH × ${FOUNDER.brand} — Open your account & claim your benefits`,
+      description: `Open your COINSWITCH account through ${FOUNDER.brand}, explore the benefits available to the community and submit your details to request them. Terms apply.`,
     },
     directory: {
       summary: 'Explore available crypto benefits and account-opening offers.',
-      journey: ['Open account', 'Claim benefits'],
+      journey: ['Open account', 'Claim benefits', 'Join community'],
     },
     hero: {
-      eyebrow: 'Crypto',
-      headline: 'Open. Trade crypto. *Unlock.*',
-      sub: 'Open your COINSWITCH account, then claim your available benefits with one short form.',
+      eyebrow: 'Gold & Crypto',
+      headline: 'Open. Participate. *Unlock.*',
+      sub: 'Open your COINSWITCH account, check your benefits and claim them with one short form.',
       ctaLabel: 'Open COINSWITCH account',
     },
     steps: [
@@ -326,11 +334,16 @@ export const PARTNERS: Partner[] = [
         body: 'Fill in a short form. We reply within 48 hours.',
         action: { kind: 'scroll', label: 'Go to claim form', target: 'claim' },
       },
+      {
+        title: 'Join the community',
+        body: 'Learn and discuss with the free Telegram community.',
+        action: { kind: 'link', label: 'Join Telegram', link: 'telegram' },
+      },
     ],
     offer: {
-      heading: 'The current *COINSWITCH* campaign',
+      heading: `The current *COINSWITCH × ${FOUNDER.brand}* campaign`,
       intro: 'Benefits are issued after your request is verified.',
-      poster: { src: null, alt: 'COINSWITCH campaign poster', ratio: '4/5' },
+      poster: poster(POSTERS.coinswitch, `COINSWITCH × ${FOUNDER.brand} campaign poster`),
       details: [
         { label: 'Offer', value: '[[Offer details — to be confirmed by COINSWITCH / the client]]' },
         { label: 'Who can claim', value: '[[Eligibility rules]]' },
@@ -343,6 +356,7 @@ export const PARTNERS: Partner[] = [
       items: [
         { title: '[[Benefit one]]', body: '[[Short description and conditions — to be confirmed by COINSWITCH / the client.]]' },
         { title: '[[Benefit two]]', body: '[[Short description and conditions — to be confirmed by COINSWITCH / the client.]]' },
+        { title: 'Community access', body: 'Stay close to the live sessions through the free Telegram community. [[Confirm any COINSWITCH-specific community perks.]]' },
       ],
     },
     claim: {
@@ -359,44 +373,45 @@ export const PARTNERS: Partner[] = [
     faqs: [
       {
         q: 'How do I open an account?',
-        a: 'Tap “Open COINSWITCH account” to go to COINSWITCH’s official account-opening page. Registration and KYC are completed directly with COINSWITCH.',
+        a: 'Tap “Open COINSWITCH account” to go to COINSWITCH’s official account-opening page. Registration and KYC are completed directly with COINSWITCH. [[Account-opening link to be supplied.]]',
       },
       {
         q: 'How do I claim my benefits?',
-        a: 'After your account is active, submit the claim form on this page with your registered mobile number. We verify every request before benefits are issued.',
+        a: 'After your account is active, submit the claim form on this page with your registered mobile number and account reference. We verify every request before benefits are issued.',
       },
       {
         q: 'How long does verification take?',
         a: 'Our team reviews requests and gets back to you within 48 hours. COINSWITCH’s own KYC timelines are separate and handled by COINSWITCH.',
       },
       {
-        q: 'Where can I access the community?',
-        a: 'Join the free Telegram community from any “Join Telegram” button. [[Client to confirm whether COINSWITCH users receive VIP Club access.]]',
+        q: 'Where can I access the VIP community?',
+        a: 'Join the free Telegram community from any “Join Telegram” button. [[Client to confirm whether COINSWITCH customers receive VIP club access.]]',
       },
       {
         q: 'What if I haven’t received my benefits?',
-        a: 'If 48 hours have passed since you submitted the form, message us on WhatsApp with your name and registered mobile number. Never share passwords, OTPs, private keys or recovery phrases.',
+        a: 'If 48 hours have passed since you submitted the form, message us on WhatsApp with your name and registered mobile number. Never share passwords or OTPs.',
       },
     ],
     disclosures: [
-      affiliate('COINSWITCH'),
-      'COINSWITCH is solely responsible for its products, services, account opening and KYC. [[COINSWITCH’s registration details — to be provided by the platform.]]',
+      '[[Affiliate arrangement with COINSWITCH — to be confirmed by the client.]] We may receive compensation when you open an account using links on this page.',
+      'COINSWITCH is solely responsible for its products, services, account opening and KYC. [[COINSWITCH’s regulatory registration details — to be provided by the platform.]]',
       CRYPTO_RISK,
-      VDA_TAX,
+      'Gains on virtual digital assets may be subject to tax in India. Consult a qualified tax adviser.',
       OFFER_TERMS,
-      FORM_DATA,
+      'Details submitted through this page are used only to verify and process your benefit request. See our Privacy Policy.',
       NOT_ADVICE,
     ],
   },
 
-  /* ───────────────────────────── LEMONN ───────────────────────────── */
+  /* ───────────────────────────── LEMONN (MBL content) ───────────────────────────── */
   {
     slug: 'lemonn',
     name: 'LEMONN',
     category: 'indian-markets',
     seo: {
-      title: `LEMONN × ${BRAND} — Open your account & unlock exclusive offers`,
-      description: `Open your LEMONN account through ${BRAND}, join the MBL VIP Trading Club and get the Pro Intraday Course. Terms apply.`,
+      title: 'LEMONN × MBL — Open your account & unlock exclusive offers',
+      description:
+        'Open your LEMONN account through Market Breakout Live, unlock current MBL exclusive offers and join the MBL VIP Trading Club. Terms apply.',
     },
     directory: {
       summary: 'Exclusive offers, VIP Trading Club and Pro Intraday Course.',
@@ -405,12 +420,12 @@ export const PARTNERS: Partner[] = [
     hero: {
       eyebrow: 'Indian Markets',
       headline: 'Make your next market move *count.*',
-      sub: 'Open your LEMONN account to unlock exclusive offers, VIP Trading Club access and the Pro Intraday Course.',
+      sub: 'Open your LEMONN account through MBL to unlock exclusive offers and VIP Trading Club access.',
       ctaLabel: 'Open LEMONN account',
     },
     steps: [
       {
-        title: 'Open account',
+        title: 'Open Account',
         body: 'Sign up and complete KYC on LEMONN’s official page.',
         action: { kind: 'account', label: 'Open account' },
       },
@@ -425,12 +440,12 @@ export const PARTNERS: Partner[] = [
       },
     ],
     offer: {
-      heading: 'The current *LEMONN* campaign',
-      intro: 'Offer details and eligibility for LEMONN accounts opened through this page.',
-      poster: { src: null, alt: 'LEMONN campaign poster', ratio: '4/5' },
+      heading: 'The current *LEMONN × MBL* campaign',
+      intro: 'Offer details and eligibility for LEMONN accounts opened through MBL.',
+      poster: poster(POSTERS.lemonn, 'LEMONN × MBL campaign poster'),
       details: [
-        { label: 'Offer', value: '[[Offer details — to be confirmed by LEMONN / the client]]' },
-        { label: 'Who can claim', value: '[[Eligibility — e.g. new accounts opened via this link]]' },
+        { label: 'Offer', value: '[[Offer details — to be confirmed by LEMONN / MBL]]' },
+        { label: 'Who can claim', value: '[[Eligibility — e.g. new accounts opened via MBL link]]' },
         { label: 'Validity', value: '[[Campaign start and end dates]]' },
         { label: 'How it’s applied', value: '[[Automatic / on request — to be confirmed]]' },
       ],
@@ -439,7 +454,7 @@ export const PARTNERS: Partner[] = [
     faqs: [
       {
         q: 'How do I open an account?',
-        a: 'Tap “Open LEMONN account”. You’ll be taken to LEMONN’s official account-opening page, where you complete registration and KYC directly with LEMONN. We never see or ask for your login details.',
+        a: 'Tap “Open LEMONN account”. You’ll be taken to LEMONN’s official account-opening page, where you complete registration and KYC directly with LEMONN. MBL never sees or asks for your login details.',
       },
       {
         q: 'How do I claim my benefits?',
@@ -447,19 +462,19 @@ export const PARTNERS: Partner[] = [
       },
       {
         q: 'How long does verification take?',
-        a: 'Account verification (KYC) is handled by LEMONN and follows its own timelines. For offer queries, our team aims to respond within 48 hours.',
+        a: 'Account verification (KYC) is handled by LEMONN and follows its own timelines. For MBL offer queries, our team aims to respond within 48 hours.',
       },
       {
         q: 'Where can I access the VIP community?',
-        a: 'Use Step 02 on this page to join the MBL VIP Trading Club. [[Client to confirm whether VIP access requires an account opened via this link.]]',
+        a: 'Use Step 02 on this page to join the MBL VIP Trading Club. [[Client to confirm whether VIP access requires an account opened via MBL.]]',
       },
       {
         q: 'What if I haven’t received my benefits?',
-        a: 'Message us on WhatsApp with your name, registered mobile number and the date you opened your account. We’ll check and update you. Never share passwords or OTPs.',
+        a: 'Message MBL support on WhatsApp with your name, registered mobile number and the date you opened your account. We’ll check with LEMONN and update you. Never share passwords or OTPs.',
       },
     ],
     disclosures: [
-      affiliate('LEMONN'),
+      'MBL has an affiliate arrangement with LEMONN and may receive compensation when you open an account using links on this page.',
       'LEMONN is solely responsible for its products, services, account opening and KYC. [[LEMONN’s regulatory registration details — to be provided by the platform.]]',
       INDIA_RISK,
       OFFER_TERMS,
@@ -467,23 +482,24 @@ export const PARTNERS: Partner[] = [
     ],
   },
 
-  /* ───────────────────────────── IND Money ───────────────────────────── */
+  /* ───────────────────────────── IND Money (MBL content) ───────────────────────────── */
   {
     slug: 'ind',
     name: 'IND Money',
     category: 'indian-markets',
     seo: {
-      title: `IND Money × ${BRAND} — Open your account & claim your benefits`,
-      description: `Open your IND Money account through ${BRAND}, then submit a short form to claim the benefits available to the community. Terms apply.`,
+      title: 'IND Money × MBL — Open your account & claim your MBL benefits',
+      description:
+        'Open your IND Money account through Market Breakout Live, explore the benefits available to the MBL community and submit your details to request them. Terms apply.',
     },
     directory: {
       summary: 'Community benefits via a quick claim form.',
-      journey: ['Open account', 'Claim benefits'],
+      journey: ['Open account', 'Claim benefits', 'Join community'],
     },
     hero: {
       eyebrow: 'Indian Markets',
       headline: 'Open. Participate. *Unlock.*',
-      sub: 'Open your IND Money account, check your benefits and claim them with one short form.',
+      sub: 'Open your IND Money account, check your MBL benefits and claim them with one short form.',
       ctaLabel: 'Open IND Money account',
     },
     steps: [
@@ -497,24 +513,29 @@ export const PARTNERS: Partner[] = [
         body: 'Fill in a short form. We reply within 48 hours.',
         action: { kind: 'scroll', label: 'Go to claim form', target: 'claim' },
       },
+      {
+        title: 'Join the community',
+        body: 'Learn and discuss with the free MBL Telegram community.',
+        action: { kind: 'link', label: 'Join Telegram', link: 'telegram' },
+      },
     ],
     offer: {
-      heading: 'The current *IND Money* campaign',
+      heading: 'The current *IND Money × MBL* campaign',
       intro: 'Benefits are issued after your request is verified.',
-      poster: { src: null, alt: 'IND Money campaign poster', ratio: '16/9' },
+      poster: poster(POSTERS.ind, 'IND Money × MBL campaign poster'),
       details: [
-        { label: 'Offer', value: '[[Offer details — to be confirmed by IND Money / the client]]' },
+        { label: 'Offer', value: '[[Offer details — to be confirmed by IND Money / MBL]]' },
         { label: 'Who can claim', value: '[[Eligibility rules]]' },
         { label: 'Validity', value: '[[Campaign dates]]' },
       ],
     },
     benefits: {
-      heading: 'Benefits for the *community.*',
+      heading: 'Benefits for the *MBL community.*',
       intro: 'Available benefits depend on the current campaign and IND Money’s terms. Each request is verified before benefits are issued.',
       items: [
-        { title: '[[Benefit one]]', body: '[[Short description and conditions — to be confirmed by IND Money / the client.]]' },
-        { title: '[[Benefit two]]', body: '[[Short description and conditions — to be confirmed by IND Money / the client.]]' },
-        { title: 'Community access', body: 'Stay close to the live sessions through the free Telegram community. [[Confirm any IND Money-specific community perks.]]' },
+        { title: '[[Benefit one]]', body: '[[Short description and conditions — to be confirmed by IND Money / MBL.]]' },
+        { title: '[[Benefit two]]', body: '[[Short description and conditions — to be confirmed by IND Money / MBL.]]' },
+        { title: 'MBL community access', body: 'Stay close to the live desk through the free MBL Telegram community. [[Confirm any IND Money-specific community perks.]]' },
       ],
     },
     claim: {
@@ -543,7 +564,7 @@ export const PARTNERS: Partner[] = [
       },
       {
         q: 'Where can I access the VIP community?',
-        a: 'Join the free Telegram community from any “Join Telegram” button. [[Client to confirm whether IND Money customers receive VIP Club access.]]',
+        a: 'Join the free MBL Telegram community from any “Join Telegram” button. [[Client to confirm whether IND Money customers receive VIP club access.]]',
       },
       {
         q: 'What if I haven’t received my benefits?',
@@ -551,11 +572,11 @@ export const PARTNERS: Partner[] = [
       },
     ],
     disclosures: [
-      affiliate('IND Money'),
+      'MBL has an affiliate arrangement with IND Money and may receive compensation when you open an account using links on this page.',
       'IND Money is solely responsible for its products, services, account opening and KYC. [[IND Money’s regulatory registration details — to be provided by the platform.]]',
       INDIA_RISK,
       OFFER_TERMS,
-      FORM_DATA,
+      'Details submitted through this page are used only to verify and process your benefit request. See our Privacy Policy.',
       NOT_ADVICE,
     ],
   },
@@ -570,7 +591,7 @@ export const CATEGORIES: Record<CategoryId, { id: CategoryId; name: string; desc
   'indian-markets': {
     id: 'indian-markets',
     name: 'Indian Markets',
-    description: 'Offers for the Indian stock market.',
+    description: 'Explore brands for the Indian stock market and their exclusive offers.',
   },
 };
 
