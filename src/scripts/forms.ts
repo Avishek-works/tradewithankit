@@ -167,6 +167,12 @@ document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => 
         idempotencyKey = uuid();
         token = null;
         tokenPromise = null;
+        // COINSWITCH: when automated verification ran, its panel shows the result instead of the
+        // generic success modal. "manual" (automation not configured) keeps the original behaviour.
+        if (data.verification && data.verification.state !== 'manual') {
+          form.dispatchEvent(new CustomEvent('verify:result', { bubbles: true, detail: { reference: data.reference, verification: data.verification } }));
+          return;
+        }
         openSuccess(def.success.title, def.success.message, data.reference);
         return;
       }

@@ -1,0 +1,76 @@
+---
+/**
+ * COINSWITCH verification result panel. Hidden until the claim form returns a verification
+ * result (or a saved verification is found). All state text lives in src/scripts/verify.ts;
+ * the server never sends raw API errors or sheet contents.
+ */
+import { PARTNER_LINKS, whatsappHref } from '../../config/links';
+
+const account = PARTNER_LINKS.coinswitch?.accountOpen ?? null;
+const wa = whatsappHref('Hi, I need help with my COINSWITCH campaign verification (via the Trade with Ankit website).');
+---
+
+<section class="vp" data-verify-panel data-account={account ?? ''} data-wa={wa ?? ''} hidden aria-live="polite" aria-labelledby="vp-title">
+  <div class="vp__head">
+    <span class="vp__badge" data-vp-badge aria-hidden="true"></span>
+    <div>
+      <p class="vp__kicker" data-vp-kicker></p>
+      <h3 id="vp-title" class="vp__title" data-vp-title tabindex="-1"></h3>
+    </div>
+  </div>
+  <p class="vp__body" data-vp-body></p>
+  <ul class="vp__list" data-vp-list role="list" hidden></ul>
+  <div class="vp__actions" data-vp-actions></div>
+  <p class="vp__note" data-vp-note hidden></p>
+  <div class="vp__foot">
+    <span data-vp-ref></span>
+    <button type="button" class="vp__reset" data-vp-reset>Use different details</button>
+  </div>
+</section>
+
+<script>
+  import '../../scripts/verify';
+</script>
+
+<style>
+  .vp {
+    --tone: var(--c-gold);
+    position: relative;
+    display: grid;
+    gap: 0.9rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--tone) 9%, transparent), transparent 55%),
+      var(--c-ink-3);
+    border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .vp::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: var(--tone); opacity: 0.85; }
+  .vp[data-state='verified'] { --tone: var(--c-green); }
+  .vp[data-state='incomplete'], .vp[data-state='not_found'] { --tone: var(--c-red); }
+  .vp[data-state='unavailable'], .vp[data-state='invite_error'] { --tone: #8a8a8a; }
+  .vp__head { display: grid; grid-template-columns: auto 1fr; gap: 0.85rem; align-items: center; }
+  .vp__badge { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--c-ink); background: var(--tone); }
+  .vp__badge :global(svg) { width: 22px; height: 22px; }
+  .vp__badge.is-spin { background: transparent; border: 2px solid var(--line-2); border-top-color: var(--c-gold); animation: spin 0.9s linear infinite; }
+  .vp__kicker { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--tone) 80%, var(--c-ivory)); }
+  .vp__title { font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; outline: none; }
+  .vp__body { font-size: 0.9375rem; line-height: 1.55; color: var(--text-2); }
+  .vp__list { display: grid; gap: 0.35rem; }
+  .vp__list li { display: grid; grid-template-columns: 1.4rem 1fr; gap: 0.4rem; font-size: 0.9375rem; color: var(--c-ivory); }
+  .vp__list li::before { content: '✓'; color: var(--c-green); font-weight: 700; }
+  .vp__list[data-kind='todo'] li::before { content: '•'; color: var(--c-gold-text); }
+  .vp__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .vp__actions :global(.btn[disabled]) { opacity: 0.55; cursor: not-allowed; }
+  .vp__note { font-size: 0.8125rem; line-height: 1.5; color: var(--text-3); }
+  .vp__foot { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: 0.78rem; color: var(--text-3); }
+  .vp__reset { padding: 0.35rem 0; font: inherit; color: var(--text-2); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
+  @media (max-width: 520px) {
+    .vp__actions { display: grid; }
+    .vp__actions :global(.btn) { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vp__badge.is-spin { animation-duration: 2.5s; }
+  }
+</style>

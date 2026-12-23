@@ -1,12 +1,12 @@
 ---
 /**
- * Live Now (MBL approach). Honest states — never a fake stream:
+ * Live trading — the most prominent section after the offers.
+ * The poster is the channel's own Gold & Crypto live-trading artwork: the latest video's thumbnail,
+ * loaded from the public channel feed (never redrawn). Honest states — never a fake stream:
  *  • live      – YouTube API confirmed a broadcast  → embeds it, tagged LIVE NOW
- *  • recorded  – latest upload from the channel feed → thumbnail, tagged LATEST VIDEO
- *  • default   – live status unknown                 → the PUBLISHED schedule + a card linking to
- *                the channel. It never says “offline” or “live” without the YouTube API confirming it.
+ *  • recorded  – latest upload from the channel feed → poster, tagged LATEST VIDEO
+ *  • default   – unknown                             → the PUBLISHED schedule + a card linking to the channel
  * Needs YOUTUBE_CHANNEL_ID (+ YOUTUBE_API_KEY for live detection). See .env.example.
- * The channel URL itself lives in src/config/links.ts (LINKS.youtube).
  */
 import { LINKS } from '../../config/links';
 import { SITE } from '../../config/site';
@@ -20,31 +20,34 @@ const handle = channel ? channel.replace(/^https?:\/\/(www\.)?youtube\.com\//, '
 const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedule.time}.`;
 ---
 
-<section id="live" class="section section--tight onair theme-ink-2" aria-labelledby="onair-title" data-onair>
+<section id="live" class="onair" aria-labelledby="onair-title" data-onair>
   <div class="container">
     <header class="onair__head">
-      <h2 id="onair-title" class="display-m">Live <em>Now</em></h2>
-      <p class="onair__state" data-state-tag>{FOUNDER.schedule.short}</p>
+      <p class="sec-index"><b>02</b> Live trading</p>
+      <div class="onair__headrow">
+        <h2 id="onair-title" class="display-m">Gold &amp; Crypto <em>Live Trading</em> in Hindi</h2>
+        <p class="onair__state mono" data-state-tag>{FOUNDER.schedule.short}</p>
+      </div>
     </header>
 
     <div class="onair__grid">
-      <div class="player" data-player>
+      <div class="player" data-player data-reveal>
         <button class="player__btn" type="button" data-play aria-label="Play video" hidden>
-          <img class="player__thumb" data-thumb alt="" loading="lazy" decoding="async" hidden />
-          <span class="player__icon" aria-hidden="true"><Icon name="play" size={26} /></span>
+          <img class="player__thumb" data-thumb alt="" loading="lazy" decoding="async" width="1280" height="720" hidden />
+          <span class="player__icon" aria-hidden="true"><Icon name="play" size={28} /></span>
         </button>
         {
           channel ? (
             <a class="player__card" href={channel} target="_blank" rel="noopener noreferrer" data-fallback data-track="youtube_click" data-track-location="on_air_card">
               <span class="player__trend" aria-hidden="true"><TrendMotif /></span>
-              <span class="player__icon" aria-hidden="true"><Icon name="play" size={26} /></span>
+              <span class="player__icon" aria-hidden="true"><Icon name="play" size={28} /></span>
               <span class="player__title">{SITE.name} on YouTube</span>
               <span class="player__meta">{handle}</span>
             </a>
           ) : (
             <button class="player__card is-pending" type="button" data-fallback data-pending="The YouTube channel link" data-track="youtube_click" data-track-location="on_air_card">
               <span class="player__trend" aria-hidden="true"><TrendMotif /></span>
-              <span class="player__icon" aria-hidden="true"><Icon name="play" size={26} /></span>
+              <span class="player__icon" aria-hidden="true"><Icon name="play" size={28} /></span>
               <span class="player__title">{SITE.name} on YouTube</span>
               <span class="player__meta">Channel link coming soon</span>
             </button>
@@ -52,14 +55,24 @@ const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedu
         }
       </div>
 
-      <div class="onair__copy">
-        <h3 class="display-xs" data-video-title>Gold &amp; crypto live sessions on YouTube</h3>
-        <p class="body" data-video-sub data-schedule={schedule}>{schedule} Live in {FOUNDER.language}, during the New York session. Open YouTube to see whether a session is live right now.</p>
+      <div class="onair__side" data-reveal style="--d: 120ms">
+        <dl class="slot">
+          <div><dt class="mono">Days</dt><dd>{FOUNDER.schedule.days}</dd></div>
+          <div><dt class="mono">Time</dt><dd class="slot__time mono">7 PM – 10 PM <span>IST</span></dd></div>
+          <div><dt class="mono">Markets</dt><dd>Gold (XAUUSD) · Bitcoin · Crypto</dd></div>
+          <div><dt class="mono">Language</dt><dd>{FOUNDER.language} · New York session</dd></div>
+        </dl>
+
+        <div class="onair__now">
+          <h3 class="onair__vt" data-video-title>Latest from the channel</h3>
+          <p class="onair__vs" data-video-sub data-schedule={schedule}>{schedule} Open YouTube to see whether a session is live right now.</p>
+        </div>
+
         <div class="onair__ctas">
-          <Cta href={LINKS.youtubeLive} variant="primary" iconLeft="youtube" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'on_air' }}>
-            <span data-watch-label>Watch live</span>
+          <Cta href={LINKS.youtubeLive} variant="primary" size="lg" iconLeft="youtube" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'on_air' }}>
+            <span data-watch-label>Watch on YouTube</span>
           </Cta>
-          <Cta href={LINKS.telegram} variant="ghost" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'on_air' }}>Join Telegram</Cta>
+          <Cta href={LINKS.telegram} variant="ghost" size="lg" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'on_air' }}>Join Telegram</Cta>
         </div>
       </div>
     </div>
@@ -71,20 +84,39 @@ const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedu
 </script>
 
 <style>
-  .onair__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.9rem; }
-  .onair__state { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.65rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-3); }
+  .onair {
+    position: relative;
+    padding-block: clamp(2.5rem, 7vw, 5.5rem);
+    background:
+      radial-gradient(70% 60% at 20% 0%, rgb(214 54 59 / 0.07), transparent 70%),
+      linear-gradient(180deg, var(--c-ink-2), var(--c-ink));
+    border-block: 1px solid var(--line);
+  }
+  .onair__head { display: grid; gap: 0.6rem; margin-bottom: clamp(1.25rem, 3vw, 2rem); }
+  .onair__headrow { display: flex; align-items: end; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; }
+  .onair__headrow h2 { max-width: 18ch; }
+  .onair__state { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.7rem; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 3px; border: 1px solid var(--line-2); color: var(--text-3); }
   .onair__state[data-kind='live'] { color: #fff; background: var(--c-red); border-color: var(--c-red); }
   .onair__state[data-kind='recorded'] { color: var(--c-gold-text); border-color: var(--c-gold-line); }
   .onair__state :global(.dot) { background: #fff; }
 
-  .onair__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(1rem, 3vw, 2.5rem); align-items: center; }
-  .player { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border: 1px solid var(--line); border-radius: 14px; }
+  .onair__grid { display: grid; grid-template-columns: minmax(0, 7.5fr) minmax(0, 4fr); gap: clamp(1.25rem, 3.5vw, 3rem); align-items: stretch; }
+  .player {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid var(--line-2);
+    border-radius: 4px;
+    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.8), 0 0 0 6px rgb(255 255 255 / 0.02);
+  }
   .player__btn, .player__card { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; color: #fff; font: inherit; text-decoration: none; cursor: pointer; background: none; }
-  .player__thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .player__thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
+  .player__btn:hover .player__thumb { transform: scale(1.015); }
   .player :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .player__icon { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--c-red); color: #fff; transition: transform 0.25s var(--ease); }
+  .player__icon { position: relative; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--c-red); color: #fff; box-shadow: 0 0 0 10px rgb(214 54 59 / 0.18); transition: transform 0.25s var(--ease); }
   .player__icon :global(svg) { transform: translateX(2px); }
-  .player__btn:hover .player__icon, .player__card:hover .player__icon { transform: scale(1.08); }
+  .player__btn:hover .player__icon, .player__card:hover .player__icon { transform: scale(1.06); }
   .player__card {
     align-content: center;
     gap: 0.3rem;
@@ -93,20 +125,32 @@ const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedu
       repeating-linear-gradient(90deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 44px),
       linear-gradient(160deg, #222120, #141414);
   }
-  .player__card.is-pending { outline-offset: -4px; }
   .player__card .player__icon { margin-bottom: 0.5rem; }
   .player__trend { position: absolute; inset: auto 0 12% 0; height: 30%; color: var(--c-gold); opacity: 0.3; }
   .player__title { position: relative; font-size: clamp(1rem, 0.9rem + 0.6vw, 1.3rem); font-weight: 600; text-align: center; padding-inline: 1rem; }
   .player__meta { position: relative; font-size: 0.85rem; color: var(--text-3); }
 
-  .onair__copy { display: grid; gap: 0.6rem; justify-items: start; }
-  .onair__ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.2rem; }
+  .onair__side { display: flex; flex-direction: column; gap: 1.25rem; }
+  .slot { display: grid; margin: 0; border-top: 1px solid var(--line-2); }
+  .slot > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; align-items: baseline; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+  .slot dt { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+  .slot dd { margin: 0; font-size: 0.9375rem; color: var(--c-ivory); }
+  .slot__time { font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem) !important; font-weight: 500; color: var(--c-gold-text) !important; letter-spacing: -0.01em; }
+  .slot__time span { font-size: 0.6em; color: var(--text-3); }
+  .onair__now { display: grid; gap: 0.35rem; }
+  .onair__vt { font-size: 1rem; font-weight: 600; line-height: 1.4; text-wrap: balance; }
+  .onair__vs { font-size: 0.875rem; color: var(--text-3); line-height: 1.55; }
+  .onair__ctas { display: grid; gap: 0.6rem; margin-top: auto; }
+  .onair__ctas :global(.btn) { width: 100%; }
 
-  @media (max-width: 899px) { .onair__grid { grid-template-columns: 1fr; } }
-  @media (max-width: 520px) {
-    .onair__ctas { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
-    .onair__ctas :global(.btn) { width: 100%; padding-inline: 0.6rem; }
-    .player__icon { width: 52px; height: 52px; }
+  @media (max-width: 960px) {
+    .onair__grid { grid-template-columns: minmax(0, 1fr); }
+    .onair__ctas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (max-width: 359px) { .onair__ctas { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) {
+    .player__icon { width: 58px; height: 58px; }
+    .slot > div { grid-template-columns: 5.25rem 1fr; }
+    .onair__ctas :global(.btn) { padding-inline: 0.6rem; }
+  }
+  @media (max-width: 400px) { .onair__ctas { grid-template-columns: minmax(0, 1fr); } }
 </style>

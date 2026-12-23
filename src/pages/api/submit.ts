@@ -11,6 +11,18 @@ import {
   verifyTurnstile,
 } from '../../lib/forms/server';
 import { SITE } from '../../config/site';
+import { verifyBySubmission, type VerifyResult } from '../../lib/verification/coinswitch';
+
+/** COINSWITCH only: automated campaign verification after the request is safely stored. */
+async function verification(formId: string, values: Record<string, string | boolean>, ipHash: string, reference: string): Promise<VerifyResult | undefined> {
+  if (formId !== 'coinswitch-claim') return undefined;
+  try {
+    return await verifyBySubmission(values, { trigger: 'submit', ipHash, reference });
+  } catch (err) {
+    console.error('[submit] verification error', (err as Error).message);
+    return { state: 'unavailable' };
+  }
+}
 
 export const prerender = false;
 
@@ -64,14 +76,15 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
     return json(400, { ok: false, error: 'captcha', message: 'Please complete the verification and try again.' });
   }
 
+  const result = validateForm(formId, values as Record<string, unknown>);
+  if (!result.ok) return json(422, { ok: false, error: 'validation', errors: result.errors });
+
+  const ipHash = hashIp(ip);
   const key = typeof idempotencyKey === 'string' && /^[\w-]{8,64}$/.test(idempotencyKey) ? `${formId}:${idempotencyKey}` : null;
   if (key) {
     const ref = previousSubmission(key);
-    if (ref) return json(200, { ok: true, reference: ref, duplicate: true });
+    if (ref) return json(200, { ok: true, reference: ref, duplicate: true, verification: await verification(formId, result.values, ipHash, ref) });
   }
-
-  const result = validateForm(formId, values as Record<string, unknown>);
-  if (!result.ok) return json(422, { ok: false, error: 'validation', errors: result.errors });
 
   const reference = makeReference(formId);
   try {
@@ -83,7 +96,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
       submittedAt: new Date().toISOString(),
       values: result.values,
       meta: {
-        ipHash: hashIp(ip),
+        ipHash,
         userAgent: (request.headers.get('user-agent') ?? '').slice(0, 200),
         page: typeof page === 'string' ? page.slice(0, 200) : null,
       },
@@ -94,7 +107,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   }
 
   if (key) rememberSubmission(key, reference);
-  return json(200, { ok: true, reference });
+  return json(200, { ok: true, reference, verification: await verification(formId, result.values, ipHash, reference) });
 };
 
 export const ALL: APIRoute = () => json(405, { ok: false, error: 'method_not_allowed' });

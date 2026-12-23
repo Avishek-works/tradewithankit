@@ -53,12 +53,14 @@ export const SITE_LOGO: ImageAsset = {
 
 /** Ankit's photograph. Until supplied, a monogram card (“AJ · Photo to be supplied”) is shown. */
 export const FOUNDER_PHOTO: ImageAsset = {
-  src: null,
+  // Client-supplied portrait ("Natural low-light portrait.png"), resized to WebP. Used on the About page only —
+  // the homepage hero deliberately has no photo (master brief, Part J.4).
+  src: '/founder/ankit.webp',
   final: '/founder/ankit.webp',
   width: 800,
-  height: 1000,
-  placeholder: true,
-  note: 'Portrait of Ankit Jain, 4:5, at least 800×1000.',
+  height: 1200,
+  placeholder: false,
+  note: 'Portrait of Ankit Jain, 2:3. Smaller variant: /founder/ankit-480.webp.',
 };
 
 /**

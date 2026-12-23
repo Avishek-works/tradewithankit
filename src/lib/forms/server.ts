@@ -21,6 +21,14 @@ function secret(): string {
 
 const sign = (payload: string) => createHmac('sha256', secret()).update(payload).digest('base64url');
 
+/** HMAC of any value with the site secret (used for opaque, tamper-proof references). */
+export const signValue = (value: string) => sign(value);
+export function verifySignedValue(value: string, signature: string): boolean {
+  const a = Buffer.from(sign(value));
+  const b = Buffer.from(signature);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export function createFormToken(): string {
   const payload = `${Date.now()}.${randomBytes(8).toString('base64url')}`;
   return `${payload}.${sign(payload)}`;

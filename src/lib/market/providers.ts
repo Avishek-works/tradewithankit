@@ -1,15 +1,15 @@
 /**
  * Market data providers — each returns real quotes or throws. No sample data.
  *
- *  Crypto  binance  Public market-data REST (data-api.binance.vision), no key. Real-time.
- *          kraken   Fallback ticker. Real-time.
- *  Gold    twelvedata  XAU/USD spot quote — needs TWELVEDATA_API_KEY (free tier exists).
- *          goldapi     gold-api.com keyless spot price (price only, no % change).
- *  India   yahoo   Unofficial Yahoo Finance chart endpoint. ~15 min delayed and NOT licensed
- *                  for public redistribution — interim only; replace before public launch.
- *          http    Your own proxy in front of a licensed vendor (TrueData, GDFL, NSE…).
+ *  Metals  goldapi     gold-api.com keyless spot price for XAU and XAG (price + timestamp, no % change).
+ *                      Free, commercial use permitted by its terms; ~6 requests/second limit.
+ *  Crypto  binance     Public market-data REST (data-api.binance.vision), no key. Real-time. USDT pairs.
+ *          kraken      Fallback ticker (USD pairs). Real-time.
+ *  Global  twelvedata  WTI · NDX · SPX · DXY. Needs TWELVEDATA_API_KEY on a plan that permits PUBLIC
+ *                      DISPLAY (business tier) plus the exchanges' display licences. Off by default.
  * See MARKET-DATA.md for pricing, limits and licensing notes.
  */
+import { MARKET_SYMBOLS } from '../../config/market';
 import type { MarketProvider, Quote } from './types';
 
 async function getJson<T>(url: string, init: RequestInit = {}, ms = 5000): Promise<T> {
@@ -29,6 +29,24 @@ const num = (v: unknown): number | null => {
   return typeof n === 'number' && Number.isFinite(n) ? n : null;
 };
 const iso = (ms: number | null) => (ms && Number.isFinite(ms) ? new Date(ms).toISOString() : null);
+
+/* ───────────── Metals ───────────── */
+
+export const goldApi: MarketProvider = {
+  name: 'gold-api.com',
+  kind: 'live',
+  async fetch() {
+    const out = await Promise.allSettled(
+      ([['XAU', 'xauusd'], ['XAG', 'xagusd']] as const).map(async ([sym, id]): Promise<Quote> => {
+        const g = await getJson<{ price?: number; updatedAt?: string }>(`https://api.gold-api.com/price/${sym}`);
+        return { id, price: num(g.price), change: null, changePct: null, asOf: g.updatedAt ?? null };
+      }),
+    );
+    const ok = out.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    if (!ok.length) throw new Error('gold-api.com returned no data');
+    return ok;
+  },
+};
 
 /* ───────────── Crypto ───────────── */
 
@@ -63,71 +81,36 @@ export const kraken: MarketProvider = {
   },
 };
 
-/* ───────────── Gold ───────────── */
+/* ───────────── Global (licence-gated) ───────────── */
 
-export function twelveData(key: string): MarketProvider {
+type TdQuote = { symbol?: string; close?: string; change?: string; percent_change?: string; timestamp?: number; is_market_open?: boolean; status?: string; message?: string };
+
+/** Twelve Data batch /quote. Only used when GLOBAL_MARKETS_PROVIDER=twelvedata (see index.ts). */
+export function twelveDataGlobal(key: string, delayed: boolean): MarketProvider {
+  const symbols = MARKET_SYMBOLS.filter((s) => s.group === 'global' && s.vendorSymbol);
   return {
     name: 'Twelve Data',
-    kind: 'live',
+    kind: delayed ? 'delayed' : 'live',
     async fetch() {
-      const q = await getJson<{ close?: string; change?: string; percent_change?: string; timestamp?: number; status?: string; message?: string }>(
-        `https://api.twelvedata.com/quote?symbol=XAU/USD&apikey=${encodeURIComponent(key)}`,
+      const list = symbols.map((s) => s.vendorSymbol!).join(',');
+      const body = await getJson<Record<string, TdQuote> | TdQuote>(
+        `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(list)}&apikey=${encodeURIComponent(key)}`,
       );
-      if (q.status === 'error') throw new Error(q.message ?? 'Twelve Data error');
-      return [{ id: 'xauusd', price: num(q.close), change: num(q.change), changePct: num(q.percent_change), asOf: iso((q.timestamp ?? 0) * 1000) }];
-    },
-  };
-}
-
-export const goldApi: MarketProvider = {
-  name: 'gold-api.com',
-  kind: 'live',
-  async fetch() {
-    const g = await getJson<{ price?: number; updatedAt?: string }>('https://api.gold-api.com/price/XAU');
-    return [{ id: 'xauusd', price: num(g.price), change: null, changePct: null, asOf: g.updatedAt ?? null }];
-  },
-};
-
-/* ───────────── India ───────────── */
-
-const YAHOO: Record<string, string> = { nifty50: '^NSEI', banknifty: '^NSEBANK', sensex: '^BSESN' };
-
-export const yahooIndia: MarketProvider = {
-  name: 'Yahoo Finance',
-  kind: 'delayed',
-  async fetch() {
-    const out = await Promise.allSettled(
-      Object.entries(YAHOO).map(async ([id, sym]): Promise<Quote> => {
-        const j = await getJson<{ chart: { result?: { meta: { regularMarketPrice?: number; chartPreviousClose?: number; previousClose?: number; regularMarketTime?: number } }[] } }>(
-          `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`,
-        );
-        const m = j.chart.result?.[0]?.meta;
-        const price = num(m?.regularMarketPrice);
-        const prev = num(m?.chartPreviousClose ?? m?.previousClose);
-        const change = price !== null && prev ? price - prev : null;
-        return { id, price, change, changePct: change !== null && prev ? (change / prev) * 100 : null, asOf: iso((m?.regularMarketTime ?? 0) * 1000) };
-      }),
-    );
-    const ok = out.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-    if (!ok.length) throw new Error('Yahoo returned no index data');
-    return ok;
-  },
-};
-
-/** Licensed vendor via your own proxy. Expected JSON: { quotes:[{id,price,change,changePct,asOf}] } */
-export function httpIndia(url: string, token?: string): MarketProvider {
-  return {
-    name: 'Licensed feed',
-    kind: 'live',
-    async fetch() {
-      const body = await getJson<{ asOf?: string; quotes?: Partial<Quote>[] }>(url, { headers: token ? { authorization: `Bearer ${token}` } : {} });
-      return (body.quotes ?? []).map((q) => ({
-        id: String(q.id),
-        price: num(q.price),
-        change: num(q.change),
-        changePct: num(q.changePct),
-        asOf: typeof q.asOf === 'string' ? q.asOf : (body.asOf ?? null),
-      }));
+      // One symbol → a bare quote; several → keyed by symbol.
+      const bySymbol: Record<string, TdQuote> = symbols.length === 1 ? { [symbols[0].vendorSymbol!]: body as TdQuote } : (body as Record<string, TdQuote>);
+      if ((body as TdQuote).status === 'error') throw new Error((body as TdQuote).message ?? 'Twelve Data error');
+      return symbols.flatMap((s): Quote[] => {
+        const q = bySymbol[s.vendorSymbol!];
+        if (!q || q.status === 'error') return [];
+        return [{
+          id: s.id,
+          price: num(q.close),
+          change: num(q.change),
+          changePct: num(q.percent_change),
+          asOf: iso((q.timestamp ?? 0) * 1000),
+          marketOpen: typeof q.is_market_open === 'boolean' ? q.is_market_open : undefined,
+        }];
+      });
     },
   };
 }

@@ -2,10 +2,11 @@
  * End-to-end checks for Trade with Ankit: conversion flows (claim forms incl. COINSWITCH),
  * server-confirmed success, storage, error states, homepage structure (Gold & Crypto first),
  * navigation, brand-page flows and links, About page, offers page.
- * Run against a live dev server (file storage driver): node scripts/e2e.mjs [baseUrl]
+ * Run against a live dev server (file storage driver) started in verification DEMO mode:
+ *   VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo npm run dev   then   node scripts/e2e.mjs [baseUrl]
  */
 import { chromium } from 'playwright-core';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const base = (process.argv[2] || 'http://localhost:4321').replace(/\/$/, '');
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => existsSync(p));
@@ -13,11 +14,18 @@ const browser = await chromium.launch({ executablePath: exe });
 const newPage = (o = {}) => browser.newPage({ reducedMotion: 'reduce', ...o });
 const results = [];
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} ${extra}`); };
+/** Server allows 5 submissions/min per IP: pace real submits so the suite never trips it. */
+const submits = [];
+const pace = async () => {
+  const now = Date.now();
+  const recent = submits.filter((t) => now - t < 61_000);
+  if (recent.length >= 4) await new Promise((r) => setTimeout(r, 61_000 - (now - recent[0])));
+  submits.push(Date.now());
+};
 const stored = (form, ref) => { try { return readFileSync(`.data/submissions/${form}.jsonl`, 'utf8').split('\n').filter(Boolean).map(JSON.parse).find((r) => r.reference === ref); } catch { return null; } };
 
 /* 1. Claim forms: empty submit → errors; valid → server-confirmed success + stored */
 for (const t of [
-  { slug: 'coinswitch', form: 'coinswitch-claim', prefix: 'TWA-CSW-', fill: async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('98765 43210'); await f.locator('[data-copy-from]').check(); await f.locator('[name=consent]').check(); } },
   { slug: 'ind', form: 'ind-claim', prefix: 'TWA-IND-', fill: async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('9876543210'); await f.locator('[data-copy-from]').check(); await f.locator('[name=accountId]').fill('IND-123456'); await f.locator('[name=consent]').check(); } },
 ]) {
   const page = await newPage({ viewport: { width: 393, height: 852 } });
@@ -34,6 +42,7 @@ for (const t of [
   check(`${t.slug}: invalid mobile message`, /10-digit/.test((await form.locator('[data-error-for=mobile]').textContent()) ?? ''));
   await t.fill(form);
   let posts = 0; page.on('request', (r) => r.url().endsWith('/api/submit') && posts++);
+  await pace();
   await form.locator('button[type=submit]').click();
   await form.locator('button[type=submit]').click({ force: true, timeout: 500 }).catch(() => {});
   await page.waitForSelector('[data-success-modal][open]', { timeout: 10000 });
@@ -44,6 +53,123 @@ for (const t of [
   check(`${t.slug}: stored server-side, tagged with site + partner`, rec?.site === 'tradewithankit' && rec?.partner === t.slug && rec?.values?.mobile === '9876543210', JSON.stringify(rec?.values ?? null));
   check(`${t.slug}: no page errors`, errs.length === 0, errs.join(';'));
   await page.close();
+}
+
+/* 1b. COINSWITCH automated verification — every outcome, using the DEMO sheet + DEMO Telegram
+ *     (dev server started with VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo; see README). */
+{
+  const RECORDS = '.data/verification/records.json';
+  const readRecords = () => { try { return JSON.parse(readFileSync(RECORDS, 'utf8')); } catch { return {}; } };
+  const findRec = (mobile, id) => Object.values(readRecords()).find((r) => r.identifiers?.registeredMobile === mobile && r.identifiers?.accountId === id);
+  const suffix = String(Date.now()).slice(-6);
+  const verifyOnce = async (mobile, id, { fresh = true } = {}) => {
+    const page = await newPage({ viewport: { width: 393, height: 852 } });
+    const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(`${base}/partners/coinswitch#claim`, { waitUntil: 'networkidle' });
+    if (fresh) { await page.evaluate(() => localStorage.removeItem('twa-csw-verify')); await page.reload({ waitUntil: 'networkidle' }); }
+    const f = page.locator('form[data-form="coinswitch-claim"]');
+    await f.locator('[name=fullName]').fill('Test Trader');
+    await f.locator('[name=mobile]').fill(mobile);
+    await f.locator('[data-copy-from]').check();
+    await f.locator('[name=accountId]').fill(id);
+    await f.locator('[name=consent]').check();
+    await pace();
+    await f.locator('button[type=submit]').click();
+    await page.waitForSelector('[data-verify-panel]:not([hidden])[data-state]:not([data-state="loading"])', { timeout: 15000 });
+    return { page, errs, panel: page.locator('[data-verify-panel]') };
+  };
+
+  // Case A — TRUE → verification successful + personal one-time invite
+  {
+    const { page, errs, panel } = await verifyOnce('9876543210', 'CS10001');
+    const text = await panel.innerText();
+    check('Verify A: state verified', (await panel.getAttribute('data-state')) === 'verified');
+    check('Verify A: success screen copy', ['Verification successful', 'Campaign steps completed', 'VIP access unlocked'].every((s) => text.includes(s)), text.replace(/\s+/g, ' ').slice(0, 160));
+    const vip = panel.locator('a', { hasText: 'Join VIP Telegram Group' });
+    const href = (await vip.getAttribute('href')) ?? '';
+    check('Verify A: "Join VIP Telegram Group" → demo invite (never the bot token)', /^https:\/\/t\.me\/\+DEMO-/.test(href) && !/bot\d+:/.test(await page.content()), href);
+    check('Verify A: form hidden while result shown', await page.locator('form[data-form="coinswitch-claim"]').isHidden());
+    const rec = findRec('9876543210', 'CS10001');
+    check('Verify A: verified record persisted server-side', rec?.status === 'verified' && rec?.invite?.url === href);
+    check('Verify A: no page errors', errs.length === 0, errs.join(';'));
+    await page.close();
+    // Duplicate submission → same record, same still-valid link, no new invite
+    const before = findRec('9876543210', 'CS10001')?.invitesCreated;
+    const again = await verifyOnce('9876543210', 'CS10001');
+    const href2 = await again.panel.locator('a', { hasText: 'Join VIP Telegram Group' }).getAttribute('href');
+    const after = findRec('9876543210', 'CS10001');
+    check('Verify A: duplicate submit reuses the valid invite (no new link)', href2 === href && after?.invitesCreated === before, `${before}→${after?.invitesCreated}`);
+    check('Verify A: one record per identifier pair', Object.values(readRecords()).filter((r) => r.identifiers?.registeredMobile === '9876543210' && r.identifiers?.accountId === 'CS10001').length === 1);
+    await again.page.close();
+  }
+
+  // Case B — FALSE → campaign steps not completed
+  {
+    const { page, panel } = await verifyOnce('9876543211', 'CS10002');
+    const text = await panel.innerText();
+    check('Verify B: state incomplete', (await panel.getAttribute('data-state')) === 'incomplete');
+    check('Verify B: incomplete message + no VIP link', /Campaign steps not completed/.test(text) && (await panel.locator('a', { hasText: 'Join VIP' }).count()) === 0);
+    await page.close();
+  }
+
+  // Someone else's user ID with a different mobile must NOT unlock that record
+  {
+    const { page, panel } = await verifyOnce('9876543212', 'CS10001');
+    check('Verify security: mismatched mobile + ID does not verify', (await panel.getAttribute('data-state')) !== 'verified' && (await panel.locator('a', { hasText: 'Join VIP' }).count()) === 0, await panel.getAttribute('data-state'));
+    await page.close();
+  }
+
+  // Case C — not found → exact client message + Check Again; 24h anchored to the FIRST attempt
+  {
+    const mobile = `90000${suffix.slice(0, 5)}`;
+    const id = `CSNEW${suffix}`;
+    const { page, panel } = await verifyOnce(mobile, id);
+    const text = (await panel.innerText()).replace(/\s+/g, ' ');
+    check('Verify C: state pending', (await panel.getAttribute('data-state')) === 'pending');
+    check('Verify C: exact message', text.includes('Your details have been submitted') && text.includes('Verification data may take some time to update. Please check again after 24 hours.'), text.slice(0, 200));
+    check('Verify C: Check Again button', (await panel.locator('button', { hasText: 'Check again' }).count()) === 1);
+    const first = findRec(mobile, id)?.firstNotFoundAt;
+    check('Verify C: first attempt time stored', !!first);
+    // Immediate re-check → cooldown, result kept, anchor unchanged
+    await panel.locator('button', { hasText: 'Check again' }).click();
+    await page.waitForFunction(() => /wait/i.test(document.querySelector('[data-vp-note]')?.textContent ?? ''), null, { timeout: 8000 }).catch(() => {});
+    check('Verify C: re-check within cooldown is throttled, result kept', /wait \d+ seconds/i.test((await panel.locator('[data-vp-note]').textContent()) ?? '') && (await panel.getAttribute('data-state')) === 'pending');
+    // Returning visitor: reload restores the verification from the server (signed ticket only in the browser)
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-verify-panel]:not([hidden])', { timeout: 8000 }).catch(() => {});
+    check('Verify C: returning visitor sees saved status', await panel.isVisible());
+    const ls = await page.evaluate(() => localStorage.getItem('twa-csw-verify') ?? '');
+    check('Verify C: browser stores only a signed ticket (no identifiers)', /"ticket":"[0-9a-f]{32}\./.test(ls) && !ls.includes(mobile) && !ls.includes(id));
+    // Simulate: 23h after the first attempt → still pending; anchor not restarted
+    const shift = (hours) => {
+      const all = readRecords();
+      const r = Object.values(all).find((x) => x.identifiers?.registeredMobile === mobile);
+      r.firstNotFoundAt = new Date(Date.now() - hours * 3_600_000).toISOString();
+      r.lastCheckAt = new Date(Date.now() - 5 * 60_000).toISOString();
+      writeFileSync(RECORDS, JSON.stringify(all, null, 1));
+      return r.firstNotFoundAt;
+    };
+    const ticket = JSON.parse(ls).ticket;
+    const recheck = async () => (await (await fetch(`${base}/api/verify/coinswitch`, { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ ticket }) })).json()).verification;
+    const anchor23 = shift(23);
+    const v23 = await recheck();
+    check('Verify C: within 24h of first attempt → still pending', v23?.state === 'pending', v23?.state);
+    check('Verify C: 24h anchor never restarted by re-checks', findRec(mobile, id)?.firstNotFoundAt === anchor23);
+    shift(25);
+    const v25 = await recheck();
+    check('Verify C: after 24h from first attempt → not found (final)', v25?.state === 'not_found', v25?.state);
+    await page.close();
+  }
+
+  // Unknown / forged tickets
+  {
+    const r = await fetch(`${base}/api/verify/coinswitch`, { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ ticket: 'a'.repeat(32) + '.' + 'b'.repeat(43) }) });
+    check('Verify API: forged ticket → 404, nothing exposed', r.status === 404);
+    const x = await fetch(`${base}/api/verify/coinswitch`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body: '{}' });
+    check('Verify API: cross-origin rejected', x.status === 403, String(x.status));
+    const raw = await (await fetch(`${base}/api/verify/coinswitch`, { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify({ ticket: 'x' }) })).text();
+    check('Verify API: no sheet contents in responses', !/CS1000|987654321/.test(raw));
+  }
 }
 
 /* 2. SHARK — recovery phrase blocked, then valid claim */
@@ -58,10 +184,12 @@ for (const t of [
   await f.locator('[name=firstTrade]').check();
   await f.locator('[name=consent]').check();
   await f.locator('[name=txRef]').fill('abandon ability able about above absent absorb abstract absurd abuse access accident');
+  await pace();
   await f.locator('button[type=submit]').click();
   await page.waitForTimeout(400);
   check('SHARK: recovery phrase blocked', /recovery phrase/i.test((await f.locator('[data-error-for=txRef]').textContent()) ?? ''));
   await f.locator('[name=txRef]').fill('ORD-2026-001');
+  await pace();
   await f.locator('button[type=submit]').click();
   await page.waitForSelector('[data-success-modal][open]', { timeout: 10000 });
   check('SHARK: valid claim succeeds', /^TWA-SHK-/.test(((await page.locator('[data-success-ref-value]').textContent()) ?? '').trim()));
@@ -71,6 +199,7 @@ for (const t of [
 /* 3. API hardening */
 {
   const ctx = await browser.newContext();
+  await pace();
   const r1 = await ctx.request.post(`${base}/api/submit`, { data: { formId: 'coinswitch-claim', values: {} }, headers: { origin: base } });
   check('API: rejects submission without valid token', r1.status() === 400, `(${r1.status()})`);
   const r2 = await ctx.request.post(`${base}/api/submit`, { data: { formId: 'contact', values: {} }, headers: { origin: 'https://evil.example' } });
@@ -81,7 +210,7 @@ for (const t of [
 /* 4. Failed submission → honest error, never a success message */
 for (const [path, formId, fill] of [
   ['/contact', 'contact', async (f) => { await f.locator('[name=name]').fill('Test User'); await f.locator('[name=email]').fill('test@example.com'); await f.locator('[name=topic]').selectOption('offers'); await f.locator('[name=message]').fill('Hello, testing the error state.'); await f.locator('[name=consent]').check(); }],
-  ['/partners/coinswitch', 'coinswitch-claim', async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('9876543210'); await f.locator('[name=registeredMobile]').fill('9876543210'); await f.locator('[name=consent]').check(); }],
+  ['/partners/coinswitch', 'coinswitch-claim', async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('9876543210'); await f.locator('[name=registeredMobile]').fill('9876543210'); await f.locator('[name=accountId]').fill('CS10001'); await f.locator('[name=consent]').check(); }],
 ]) {
   const page = await newPage();
   await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
@@ -105,22 +234,28 @@ for (const [path, formId, fill] of [
   const page = await newPage({ viewport: { width: 393, height: 852 } });
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-  const order = await page.evaluate(() => ['gold-crypto', 'indian-markets', 'live', 'offers', 'channels'].map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? -1));
-  check('Home: section order Gold&Crypto → Indian → Live → Offers → Channels', order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), order.join(','));
+  const order = await page.evaluate(() => ['gold-crypto', 'live', 'indian-markets', 'offers', 'channels'].map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? -1));
+  check('Home: section order Gold&Crypto → Live → Indian → Offers → Channels', order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), order.join(','));
   const gcTop = await page.evaluate(() => document.getElementById('gold-crypto').getBoundingClientRect().top);
   check('Home: Gold & Crypto starts within the first mobile screen', gcTop < 852, String(Math.round(gcTop)));
-  const gc = await page.locator('#gold-crypto .bcard__btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  const gc = await page.locator('#gold-crypto .oc__btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   check('Home: Gold & Crypto = ELEFIN, SHARK EXCHANGE, COINSWITCH', gc.join() === '/partners/elefin,/partners/shark-exchange,/partners/coinswitch', gc.join());
-  check('Home: every Gold & Crypto card shows "Avail offer" without hover', (await page.locator('#gold-crypto .bcard__btn:visible').count()) === 3);
+  check('Home: every Gold & Crypto card shows "Avail offer" without hover', (await page.locator('#gold-crypto .oc__btn:visible').count()) === 3);
   const im = await page.locator('#indian-markets a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   check('Home: Indian Markets = LEMONN, IND Money (compact)', im.join() === '/partners/lemonn,/partners/ind', im.join());
-  const sizes = await page.evaluate(() => [document.querySelector('#gold-crypto .bcard').offsetHeight, document.querySelector('#indian-markets .im__row').offsetHeight]);
+  const sizes = await page.evaluate(() => [document.querySelector('#gold-crypto .oc').offsetHeight, document.querySelector('#indian-markets .im__row').offsetHeight]);
   check('Home: Indian Markets less prominent than Gold & Crypto', sizes[1] < sizes[0] / 2, sizes.join(' vs '));
   check('Home: exactly one featured offer', (await page.locator('#offers [data-campaign]:not([hidden])').count()) === 1);
   const tagText = ((await page.locator('#live [data-state-tag]').textContent()) ?? '').trim();
   check('Home: Live Now never claims “live” without the API (shows schedule or latest video)', !/live now/i.test(tagText) && (await page.locator('#live iframe').count()) === 0, tagText);
-  check('Home: published schedule shown (Mon–Fri 7–10 PM IST)', /Monday to Friday, 7 PM – 10 PM IST/.test(await page.locator('#live').innerText()) && /Mon–Fri · 7–10 PM IST/.test(await page.locator('.hero').innerText()));
-  check('Home: hero positioning', /Gold & Crypto Live Trading/.test(await page.locator('h1').innerText()) && /Understand the market\. Follow the levels\. Learn the reasoning\./.test(await page.locator('.hero').innerText()));
+  check('Home: published schedule shown (Monday to Friday, 7 PM – 10 PM IST)', /Monday to Friday/.test(await page.locator('#live').innerText()) && /7 PM – 10 PM/.test(await page.locator('#live').innerText()) && /Monday to Friday,\s*7 PM – 10 PM IST/.test(await page.locator('.hero').innerText()));
+  check('Home: hero has no photo, avatar or initials (Part J.4)', (await page.locator('.hero img').count()) === 0 && !/\bAJ\b/.test(await page.locator('.hero').innerText()));
+  check('Home: hero CTAs Explore Offers + Watch Live', (await page.locator('.hero a', { hasText: 'Explore Offers' }).count()) === 1 && (await page.locator('.hero a', { hasText: 'Watch Live' }).count()) === 1);
+  const cards = await page.locator('#gold-crypto .oc').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--tone').trim()));
+  check('Home: offer cards visually distinct (own accent each)', new Set(cards).size === 3, cards.join());
+  check('Home: each offer card has category, benefit, requirements, CTA', (await page.locator('#gold-crypto .oc .oc__cat').count()) === 3 && (await page.locator('#gold-crypto .oc .oc__benefit').count()) === 3 && (await page.locator('#gold-crypto .oc .oc__req li').count()) === 9);
+  check('Home: live section has Watch on YouTube + Join Telegram', (await page.locator('#live a', { hasText: /Watch on YouTube|Watch live/i }).count()) >= 1 && (await page.locator('#live a', { hasText: 'Join Telegram' }).count()) === 1);
+  check('Home: hero positioning', /Gold & Crypto Live Trading in Hindi/.test((await page.locator('h1').innerText()).replace(/\s+/g, ' ')) && /Understand the market\. Follow the levels\. Learn the reasoning\./.test(await page.locator('.hero').innerText()));
   const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   for (const [label, url] of [['YouTube', 'https://www.youtube.com/@TradingwithAnkitYT'], ['Telegram channel', 'https://t.me/tradewankit'], ['Telegram community', 'https://t.me/addlist/P5KUfoiTKA44MDI9'], ['Instagram', 'https://www.instagram.com/ankit_jain__aj/']])
     check(`Home: ${label} link configured`, hrefs.some((h) => h?.startsWith(url)));
@@ -132,6 +267,12 @@ for (const [path, formId, fill] of [
   await page.waitForTimeout(2500);
   const btc = (await page.locator('[data-quote="btc"] [data-price]').first().textContent()) ?? '';
   check('Ticker: BTC shows a real price', /\$\d/.test(btc), btc);
+  const tk = await page.locator('[data-ticker-list]').innerText();
+  check('Ticker: no Indian market instruments', !/NIFTY|SENSEX|BANK ?NIFTY|NSE|BSE/i.test(tk), tk.replace(/\s+/g, ' ').slice(0, 120));
+  check('Ticker: Gold, Silver, BTC, ETH (+ gated WTI, NDX, SPX, DXY) in order', (await page.locator('[data-ticker-list] [data-quote]').evaluateAll((els) => els.map((e) => e.dataset.quote))).join() === 'xauusd,xagusd,btc,eth,wti,ndx,spx,dxy');
+  check('Ticker: licence-gated instruments (WTI, NDX, SPX, DXY) hidden without a licensed feed', (await page.locator('[data-ticker-list] [data-group="global"]:not([hidden])').count()) === 0);
+  const silver = await page.locator('[data-ticker-list] [data-quote="xagusd"]').evaluate((n) => ({ hidden: n.hidden, price: n.querySelector('[data-price]').textContent, title: n.title }));
+  check('Ticker: SILVER real price with timestamp + source', silver.hidden || (/\$\d/.test(silver.price) && /as of .*IST/.test(silver.title) && /Source:/.test(silver.title)), JSON.stringify(silver));
   const gold = await page.locator('[data-quote="xauusd"]').first().evaluate((n) => ({ hidden: n.hidden, price: n.querySelector('[data-price]').textContent, note: n.querySelector('[data-note]').textContent }));
   check('Ticker: GOLD shows a real price or an honest "Unavailable"', !gold.hidden && (/\$\d/.test(gold.price) || (gold.price === '—' && /unavailable/i.test(gold.note))), JSON.stringify(gold));
   const clock = ((await page.locator('[data-clock-time]').textContent()) ?? '').trim();
@@ -181,7 +322,7 @@ for (const [path, formId, fill] of [
 const BRANDS = {
   elefin: { steps: 3, account: /partners\.elefin\.com/, extra: [['Claim on Telegram', /t\.me\/MBLGoldBot/]], text: [/Minimum deposit 50\$/, /deposit alone may not qualify/] },
   'shark-exchange': { steps: 3, account: /sharkexchange\.in/, form: 'shark-claim', text: [/Complete your first trade/i] },
-  coinswitch: { steps: 3, account: null, extra: [['Join Telegram', /t\.me\/addlist\//]], form: 'coinswitch-claim', text: [/Claim your benefits/, /Join the community/] },
+  coinswitch: { steps: 3, account: null, form: 'coinswitch-claim', text: [/Verify your campaign steps/, /Unlock VIP access/, /check again after 24 hours/i] },
   lemonn: { steps: 3, account: /lemonn\.co\.in/, extra: [['Join the VIP Club', /mbl-trading-club\.vercel\.app/], ['Pro Intraday Course', /mbl-trading-course\.vercel\.app/]], text: [/Join VIP Trading Club/i, /Get Pro Intraday Course/i] },
   ind: { steps: 3, account: /indmoney\.onelink\.me/, extra: [['Join Telegram', /t\.me\/addlist\//]], form: 'ind-claim', text: [/Claim your benefits/, /Join the community/, /free MBL Telegram community/] },
 };
@@ -230,12 +371,15 @@ for (const [slug, b] of Object.entries(BRANDS)) {
 {
   const page = await newPage({ viewport: { width: 393, height: 852 } });
   await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
-  check('About: founder heading', /The person behind/.test(await page.locator('h1').innerText()));
+  check('About: heading “Hi, I’m Ankit Jain.”', /Hi, I’m Ankit Jain\./.test(await page.locator('h1').innerText()));
+  check('About: real photo shown', /\/founder\/ankit(-480)?\.webp/.test((await page.locator('.ab__photo img').evaluate((i) => i.currentSrc || i.src)) ?? ''));
   check('About: journey timeline (3 chapters)', (await page.locator('.tl__item').count()) === 3);
-  check('About: unsupplied facts shown as TBC placeholders', (await page.locator('.tbc').count()) >= 3);
-  const about = await page.locator('main').innerText();
-  check('About: confirmed positioning, markets, focus and schedule', /Gold & Crypto Live Trading in Hindi\./.test(about) && /Gold \(XAUUSD\)/.test(about) && /Trading psychology/.test(about) && /7 PM – 10 PM IST/.test(about));
-  check('About: no invented credentials (years / win rate / subscribers / awards)', !/\d+\+? years|win rate|subscribers|award|certified/i.test(about), '');
+  const about = ((await page.locator('main').textContent()) ?? '').replace(/\s+/g, ' ');
+  const VERBATIM = ['Trader & Entrepreneur', 'From Indian markets to Gold & Crypto, my approach to trading has always been simple – patience, discipline and risk management.', 'On Trade with Ankit, I trade live in Hindi and share what I see on the charts, why I take a trade and when I choose to stay out.', 'Never force a trade. Wait for your setup.', 'Gold (XAUUSD) · Bitcoin (BTC) · Cryptocurrency', 'US economic events – CPI, NFP and Federal Reserve announcements', 'How gold and crypto react to these events', 'Trading psychology', 'Join Me Live', '7 PM – 10 PM IST.', 'Gold & Crypto Live Trading in Hindi.', 'Srujan Gaurkar and I built Investographer, home to India’s biggest trading podcast, with over 1 million subscribers on YouTube.', 'We took trading education live, sharing our analysis and trading decisions in the Indian stock market in real time.', 'I bring the same approach to global markets, trading Gold & Crypto live in Hindi during the New York session.', 'Let’s Trade & Learn Together.', 'Stay connected beyond the live sessions. Join my free Telegram community for market updates, analysis and trading insights.'];
+  const missing = VERBATIM.filter((t) => !about.includes(t));
+  check('About: approved copy present verbatim', missing.length === 0, missing.join(' | '));
+  check('About: no invented credentials (years / win rate / awards)', !/\d+\+? years|win rate|award|certified/i.test(about), '');
+  check('About: Explore Gold & Crypto Offers CTA', (await page.locator('.acomm a', { hasText: 'Explore Gold & Crypto Offers' }).count()) === 1);
   check('About: community CTA to Telegram', /t\.me\/addlist\//.test((await page.locator('.acomm .btn', { hasText: 'Telegram' }).getAttribute('href')) ?? ''));
   await page.goto(`${base}/offers`, { waitUntil: 'networkidle' });
   check('Offers: current offers listed', (await page.locator('[data-group="live"] [data-campaign]').count()) >= 1);

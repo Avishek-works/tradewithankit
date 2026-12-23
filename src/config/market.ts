@@ -1,52 +1,59 @@
 /**
- * Market strip configuration. There is NO demo/sample data: every value comes
- * from a provider in src/lib/market/providers.ts, or shows as unavailable.
+ * Market strip configuration. There is NO demo/sample data: every value comes from a provider in
+ * src/lib/market/providers.ts, or the tile is hidden / shown as unavailable. No Indian instruments.
  * Provider choice + credentials live in environment variables (see MARKET-DATA.md).
  */
-export type MarketGroup = 'india' | 'gold' | 'crypto';
+export type MarketGroup = 'metals' | 'crypto' | 'global';
 
 export interface MarketSymbol {
   id: string;
+  /** Short name shown first on the tile, e.g. "GOLD". */
   label: string;
+  /** Instrument code shown after it, e.g. "XAU/USD". */
+  code: string;
   group: MarketGroup;
-  currency: 'INR' | 'USD';
+  currency: 'USD';
   /** Decimal places to display. */
   dp: number;
-  /** Keep the tile visible with an “Unavailable” label (no number) when its feed is down. */
+  /** Show the tile as “Unavailable” (no number) when its feed is down, instead of hiding it. */
   showWhenUnavailable?: boolean;
+  /**
+   * Licence-gated: only rendered when the server reports data for it. These are hidden by default
+   * and need GLOBAL_MARKETS_PROVIDER + a display licence (see MARKET-DATA.md).
+   */
+  optional?: boolean;
+  /** Twelve Data symbol (global group only). TODO(client): confirm with Twelve Data before enabling. */
+  vendorSymbol?: string;
 }
 
 /**
- * Trade with Ankit focuses on gold and crypto, so the strip shows GOLD · BTC · ETH only.
- * To add Indian indices back, add { id: 'nifty50', label: 'NIFTY 50', group: 'india', currency: 'INR', dp: 2 }
- * (plus banknifty / sensex) and configure a licensed feed — see MARKET-DATA.md.
+ * Order = order on the strip. Gold, silver and crypto are live by default (keyless public sources
+ * that permit display). The four "global" instruments need a paid display licence via a data vendor
+ * and stay off until the client approves that and sets GLOBAL_MARKETS_PROVIDER.
  */
 export const MARKET_SYMBOLS: MarketSymbol[] = [
-  { id: 'xauusd', label: 'GOLD XAU/USD', group: 'gold', currency: 'USD', dp: 2, showWhenUnavailable: true },
-  { id: 'btc', label: 'BTC', group: 'crypto', currency: 'USD', dp: 0 },
-  { id: 'eth', label: 'ETH', group: 'crypto', currency: 'USD', dp: 2 },
+  { id: 'xauusd', label: 'GOLD', code: 'XAU/USD', group: 'metals', currency: 'USD', dp: 2, showWhenUnavailable: true },
+  { id: 'xagusd', label: 'SILVER', code: 'XAG/USD', group: 'metals', currency: 'USD', dp: 3 },
+  { id: 'btc', label: 'BITCOIN', code: 'BTC/USD', group: 'crypto', currency: 'USD', dp: 0 },
+  { id: 'eth', label: 'ETHEREUM', code: 'ETH/USD', group: 'crypto', currency: 'USD', dp: 2 },
+  { id: 'wti', label: 'CRUDE OIL', code: 'WTI', group: 'global', currency: 'USD', dp: 2, optional: true, vendorSymbol: 'WTI/USD' },
+  { id: 'ndx', label: 'NASDAQ 100', code: 'NDX', group: 'global', currency: 'USD', dp: 2, optional: true, vendorSymbol: 'NDX' },
+  { id: 'spx', label: 'S&P 500', code: 'SPX', group: 'global', currency: 'USD', dp: 2, optional: true, vendorSymbol: 'SPX' },
+  { id: 'dxy', label: 'US DOLLAR INDEX', code: 'DXY', group: 'global', currency: 'USD', dp: 3, optional: true, vendorSymbol: 'DXY' },
 ];
 
-/** Regular equity session (IST). Exchanges publish exact timings; confirm annually. */
-export const MARKET_HOURS = {
-  preOpen: { start: '09:00', end: '09:15' },
-  regular: { start: '09:15', end: '15:30' },
-};
-
-/**
- * Exchange trading holidays (YYYY-MM-DD, IST).
- * TODO(maintainer): paste the official NSE/BSE holiday list for the year.
- * Left empty on purpose — we do not guess holidays. On a holiday the feed still
- * returns the last close, so the ticker keeps showing it (flagged by its timestamp).
- */
-export const MARKET_HOLIDAYS: string[] = [];
+/** Server-side cache per group (ms): how long one upstream answer is reused. */
+export const MARKET_TTL: Record<MarketGroup, number> = { metals: 30_000, crypto: 8_000, global: 60_000 };
 
 /** Browser polling interval (ms) as a fallback when the WebSocket is not connected. */
-export const MARKET_REFRESH = { open: 15_000, closed: 60_000 };
+export const MARKET_REFRESH = { open: 20_000, closed: 120_000 };
 
-/** A quote older than this (ms) is flagged STALE, per group, while that market should be updating. */
-export const STALE_AFTER = {
-  india: 25 * 60_000, // delayed feeds lag ~15 min
-  gold: 15 * 60_000,
+/** A quote older than this (ms) is flagged STALE while its market should be updating. */
+export const STALE_AFTER: Record<MarketGroup, number> = {
+  metals: 15 * 60_000,
   crypto: 3 * 60_000,
+  global: 30 * 60_000, // delayed feeds lag ~15–20 min
 };
+
+/** Human names for the source line under the strip. */
+export const MARKET_SOURCE_NOTE = 'Indicative prices for information only — not an offer, quote or advice.';

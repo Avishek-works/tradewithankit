@@ -1,6 +1,7 @@
 ---
 /**
- * Live market strip: GOLD (XAU/USD) · BTC · ETH (see src/config/market.ts).
+ * Live market strip: GOLD · SILVER · BTC · ETH, plus licence-gated WTI · NDX · SPX · DXY that stay
+ * hidden until a licensed feed is configured (see src/config/market.ts and MARKET-DATA.md).
  * Nothing is server-rendered from data (so no stale values get baked into the static page):
  * the browser fills it from /api/market, upgrades crypto to a WebSocket and labels each
  * asset Live / Delayed / Close / Stale. A tile with no real value is hidden, never faked.
@@ -22,8 +23,8 @@ const { class: cls } = Astro.props;
       <ul class="ticker__list" role="list" data-ticker-list>
         {
           MARKET_SYMBOLS.map((s) => (
-            <li class="tk" data-quote={s.id} data-group={s.group} data-dir="none" data-note-kind="loading">
-              <span class="tk__label">{s.label}</span>
+            <li class="tk" data-quote={s.id} data-group={s.group} data-dir="none" data-note-kind="loading" hidden={s.optional}>
+              <span class="tk__label">{s.label}<span class="tk__code">{s.code}</span></span>
               <span class="tk__price num-tab" data-price>…</span>
               <span class="tk__chg num-tab" data-chg hidden>
                 <svg class="tk__arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5 9 8.5H1z" /></svg>
@@ -36,6 +37,7 @@ const { class: cls } = Astro.props;
       </ul>
     </div>
   </div>
+  <p class="ticker__src" data-ticker-src aria-live="off"></p>
   <button class="ticker__toggle" type="button" data-ticker-toggle aria-pressed="false" hidden>
     <svg class="ticker__ico ticker__ico--pause" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2h2v8H3zM7 2h2v8H7z" /></svg>
     <svg class="ticker__ico ticker__ico--play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2l7 4-7 4z" /></svg>
@@ -101,7 +103,20 @@ const { class: cls } = Astro.props;
   .tk[data-note-kind='stale'] .tk__price { color: var(--text-2); }
   .tk[data-note-kind='unavailable'] .tk__price { color: var(--text-3); }
   .tk[data-note-kind='unavailable'] .tk__note { color: var(--text-3); }
-  .tk__label { color: var(--c-gold-text); }
+  .tk__label { color: var(--c-gold-text); display: inline-flex; align-items: baseline; gap: 0.35rem; }
+  .tk__code { font-size: 0.64rem; font-weight: 500; letter-spacing: 0.03em; color: var(--text-3); }
+  .ticker__src {
+    flex: none;
+    display: none;
+    align-items: center;
+    margin: 0;
+    padding: 0 0.9rem;
+    font-size: 0.66rem;
+    color: var(--text-3);
+    border-left: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  @media (min-width: 1100px) { .ticker__src:not(:empty) { display: flex; } }
 
   .ticker__toggle {
     flex: none;

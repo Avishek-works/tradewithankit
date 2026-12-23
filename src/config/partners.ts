@@ -315,7 +315,7 @@ export const PARTNERS: Partner[] = [
     },
     directory: {
       summary: 'Explore available crypto benefits and account-opening offers.',
-      journey: ['Open account', 'Claim benefits', 'Join community'],
+      journey: ['Open account', 'Complete steps', 'Verify → VIP'],
     },
     hero: {
       eyebrow: 'Gold & Crypto',
@@ -330,14 +330,14 @@ export const PARTNERS: Partner[] = [
         action: { kind: 'account', label: 'Open account' },
       },
       {
-        title: 'Claim your benefits',
-        body: 'Fill in a short form. We reply within 48 hours.',
-        action: { kind: 'scroll', label: 'Go to claim form', target: 'claim' },
+        title: 'Verify your campaign steps',
+        body: 'Enter your registered mobile and COINSWITCH user ID. We check your campaign status automatically.',
+        action: { kind: 'scroll', label: 'Go to verification', target: 'claim' },
       },
       {
-        title: 'Join the community',
-        body: 'Learn and discuss with the free Telegram community.',
-        action: { kind: 'link', label: 'Join Telegram', link: 'telegram' },
+        title: 'Unlock VIP access',
+        body: 'Once your steps are confirmed, you get a personal, one-time invite to the VIP Telegram group.',
+        action: { kind: 'scroll', label: 'Verify now', target: 'claim' },
       },
     ],
     offer: {
@@ -362,12 +362,12 @@ export const PARTNERS: Partner[] = [
     claim: {
       kind: 'form',
       formId: 'coinswitch-claim',
-      heading: 'Claim your *COINSWITCH benefits.*',
-      intro: 'Takes under a minute. We only need details to match your COINSWITCH account.',
+      heading: 'Verify & unlock *VIP access.*',
+      intro: 'Takes under a minute. We match your registered mobile and COINSWITCH user ID with the campaign data.',
       nextSteps: [
-        'We match your details with COINSWITCH’s records.',
-        'Our team reviews your request within 48 hours.',
-        'Eligible benefits are issued as per the campaign terms.',
+        'We check your details against the campaign data straight away.',
+        'Completed: you get a personal, one-time invite to the VIP Telegram group.',
+        'Not found yet: the data may take time to update — check again after 24 hours.',
       ],
     },
     faqs: [
@@ -377,19 +377,19 @@ export const PARTNERS: Partner[] = [
       },
       {
         q: 'How do I claim my benefits?',
-        a: 'After your account is active, submit the claim form on this page with your registered mobile number and account reference. We verify every request before benefits are issued.',
+        a: 'After your account is active and you have completed the campaign steps, submit the form on this page with your registered mobile number and COINSWITCH user ID. Both must match the same campaign record.',
       },
       {
         q: 'How long does verification take?',
-        a: 'Our team reviews requests and gets back to you within 48 hours. COINSWITCH’s own KYC timelines are separate and handled by COINSWITCH.',
+        a: 'Verification runs as soon as you submit. Campaign data may take some time to update — if your details are not found yet, check again after 24 hours from your first attempt. COINSWITCH’s own KYC timelines are separate and handled by COINSWITCH.',
       },
       {
         q: 'Where can I access the VIP community?',
-        a: 'Join the free Telegram community from any “Join Telegram” button. [[Client to confirm whether COINSWITCH customers receive VIP club access.]]',
+        a: 'When your campaign steps are verified, this page shows a personal invite link to the VIP Telegram group. It admits one person and expires, so please don’t share it. The free Telegram community is open to everyone.',
       },
       {
-        q: 'What if I haven’t received my benefits?',
-        a: 'If 48 hours have passed since you submitted the form, message us on WhatsApp with your name and registered mobile number. Never share passwords or OTPs.',
+        q: 'What if my details still can’t be found?',
+        a: 'If verification still can’t find your record 24 hours after your first attempt, message us on WhatsApp with your name and registered mobile number. Never share passwords or OTPs.',
       },
     ],
     disclosures: [
@@ -556,7 +556,7 @@ export const PARTNERS: Partner[] = [
       },
       {
         q: 'How do I claim my benefits?',
-        a: 'After your account is active, submit the claim form on this page with your registered mobile number and account reference. We verify every request before benefits are issued.',
+        a: 'After your account is active and you have completed the campaign steps, submit the form on this page with your registered mobile number and COINSWITCH user ID. Both must match the same campaign record.',
       },
       {
         q: 'How long does verification take?',
@@ -567,8 +567,8 @@ export const PARTNERS: Partner[] = [
         a: 'Join the free MBL Telegram community from any “Join Telegram” button. [[Client to confirm whether IND Money customers receive VIP club access.]]',
       },
       {
-        q: 'What if I haven’t received my benefits?',
-        a: 'If 48 hours have passed since you submitted the form, message us on WhatsApp with your name and registered mobile number. Never share passwords or OTPs.',
+        q: 'What if my details still can’t be found?',
+        a: 'If verification still can’t find your record 24 hours after your first attempt, message us on WhatsApp with your name and registered mobile number. Never share passwords or OTPs.',
       },
     ],
     disclosures: [

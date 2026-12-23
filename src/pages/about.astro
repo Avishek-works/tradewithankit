@@ -1,9 +1,9 @@
 ---
 /**
- * About — “The person behind Trade with Ankit”. Personal, compact, no corporate tone.
- * All content comes from src/config/founder.ts: only the client-confirmed channel description and
- * brief. Anything not yet supplied is a visible [[placeholder]]. No years of experience, results,
- * win rates, subscriber milestones, awards or qualifications are stated.
+ * About — client-approved copy, VERBATIM (src/config/founder.ts → FOUNDER.about / focus / journey).
+ * Do not paraphrase or add claims. The portrait is the client-supplied photo (assets.ts → FOUNDER_PHOTO).
+ * Layout: editorial — portrait with an offset frame + intro and philosophy pull-quote · the sessions as a
+ * numbered ledger · a “Join Me Live” schedule band · the journey as a three-chapter timeline · community.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FOUNDER } from '../config/founder';
@@ -11,11 +11,10 @@ import { SITE, AVAIL_OFFERS_HREF } from '../config/site';
 import { LINKS, confirmedSocials } from '../config/links';
 import { EDU_DISCLAIMER } from '../config/legal';
 import { breadcrumbLd, absolute } from '../lib/seo';
-import { rich, plain } from '../lib/text';
 import Cta from '../components/Cta.astro';
 import Icon from '../components/Icon.astro';
-import MarketBackdrop from '../components/MarketBackdrop.astro';
 
+const A = FOUNDER.about;
 const photo = FOUNDER.photo;
 const socials = confirmedSocials();
 const ld = [
@@ -28,8 +27,7 @@ const ld = [
     mainEntity: {
       '@type': 'Person',
       name: FOUNDER.name,
-      jobTitle: 'Co-founder',
-      worksFor: { '@type': 'Organization', name: 'Market Breakout Live' },
+      jobTitle: A.title,
       sameAs: socials.map((s) => s.href),
       ...(photo ? { image: absolute(photo.src, Astro.site) } : {}),
     },
@@ -39,77 +37,92 @@ const ld = [
 
 <BaseLayout
   title={`About ${FOUNDER.name}`}
-  description={`${FOUNDER.name} — ${FOUNDER.positioning} Live sessions ${FOUNDER.schedule.days}, ${FOUNDER.schedule.time}: price action, key levels and the reasoning behind each setup.`}
+  description={`${A.greeting} ${A.title}. ${A.paragraphs[1]}`}
   ogImage="/og/about.png"
   ogType="profile"
   jsonLd={ld}
 >
-  <section class="ahero" aria-labelledby="ahero-title">
-    <MarketBackdrop tone="gold" />
-    <div class="container ahero__grid">
-      <figure class="ahero__photo">
+  <!-- About Me -->
+  <section class="ab" aria-labelledby="ab-title">
+    <div class="container ab__grid">
+      <figure class="ab__photo" data-reveal>
         {
           photo ? (
-            <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} decoding="async" fetchpriority="high" />
+            <img
+              src={photo.src}
+              srcset={`/founder/ankit-480.webp 480w, ${photo.src} ${photo.width}w`}
+              sizes="(max-width: 700px) 70vw, 420px"
+              alt={`${FOUNDER.name}`}
+              width={photo.width}
+              height={photo.height}
+              decoding="async"
+              fetchpriority="high"
+            />
           ) : (
-            <div class="ahero__ph" role="img" aria-label={`Photo of ${FOUNDER.name} (placeholder)`}>
-              <span aria-hidden="true">{FOUNDER.initials}</span>
-              {SITE.showDraftMarkers && <span class="ahero__phtag">Photo · to be supplied</span>}
-            </div>
+            <div class="ab__ph" role="img" aria-label={`Photo of ${FOUNDER.name} (placeholder)`}><span aria-hidden="true">{FOUNDER.initials}</span></div>
           )
         }
+        <figcaption class="ab__cap mono"><span>{FOUNDER.name}</span><span>{A.title}</span></figcaption>
       </figure>
-      <div class="ahero__copy">
-        <p class="kicker">About</p>
-        <h1 id="ahero-title" class="display-l">The person behind <em>{SITE.name}</em></h1>
-        <p class="ahero__name">{FOUNDER.name} <span>· {FOUNDER.role}</span></p>
-        <p class="ahero__pos">{FOUNDER.positioning}</p>
-        <p class="lead">{FOUNDER.intro}</p>
-        <p class="body">{FOUNDER.introMore}</p>
+
+      <div class="ab__copy">
+        <p class="sec-index" data-reveal><b>About</b> Me</p>
+        <h1 id="ab-title" class="display-l" data-reveal style="--d: 60ms">{A.greeting}</h1>
+        <p class="ab__title mono" data-reveal style="--d: 100ms">{A.title}</p>
+        {A.paragraphs.map((p, i) => <p class="ab__p" data-reveal style={`--d:${140 + i * 40}ms`}>{p}</p>)}
+        <blockquote class="ab__quote" data-reveal style="--d: 240ms">
+          <p class="ab__qlabel mono">{A.philosophyLabel}</p>
+          <p class="ab__qtext">{A.philosophy}</p>
+        </blockquote>
       </div>
     </div>
   </section>
 
-  <section class="section section--tight sess" aria-labelledby="sess-title">
-    <div class="container sess__grid">
-      <div class="sess__main">
-        <h2 id="sess-title" class="display-m">What the sessions <em>cover</em></h2>
-        <ul class="sess__markets" role="list" aria-label="Primary markets">
-          {FOUNDER.markets.map((m) => <li>{m}</li>)}
-        </ul>
-        <ul class="sess__focus" role="list">
-          {FOUNDER.focus.map((f) => (<li><Icon name="check" size={16} /><span>{f}</span></li>))}
-        </ul>
-      </div>
-
-      <aside class="sched" aria-labelledby="sched-title">
-        <p class="kicker" id="sched-title">Published live schedule</p>
-        <p class="sched__days">{FOUNDER.schedule.days}</p>
-        <p class="sched__time">{FOUNDER.schedule.time}</p>
-        <p class="micro sched__note">Live in {FOUNDER.language}, during the New York session. This is the published schedule — check YouTube to see whether a session is live right now.</p>
-        <Cta href={LINKS.youtube} variant="primary" iconLeft="youtube" icon={null} block pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'about_schedule' }}>
-          Watch on YouTube
-        </Cta>
-      </aside>
+  <!-- What the Sessions Cover -->
+  <section class="section sess" aria-labelledby="sess-title">
+    <div class="container">
+      <header class="sess__head">
+        <h2 id="sess-title" class="display-m">What the Sessions <em>Cover</em></h2>
+        <p class="sess__markets mono">{A.marketsLine}</p>
+      </header>
+      <ol class="ledger" role="list">
+        {FOUNDER.focus.map((f, i) => (
+          <li data-reveal style={`--d:${(i % 2) * 60}ms`}>
+            <span class="ledger__n mono" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <span>{f}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   </section>
 
-  <section class="section section--tight journey theme-ink-2" aria-labelledby="journey-title">
-    <div class="container container--narrow">
-      <h2 id="journey-title" class="display-m">The <em>journey</em></h2>
+  <!-- Join Me Live -->
+  <section class="live" aria-labelledby="live-title">
+    <div class="container live__inner">
+      <h2 id="live-title" class="display-m">{A.live.heading}</h2>
+      <div class="live__slot">
+        <p class="live__days">{A.live.days}</p>
+        <p class="live__time mono">{A.live.time}</p>
+        <p class="live__line">{A.live.line}</p>
+      </div>
+      <Cta href={LINKS.youtube} variant="primary" size="lg" iconLeft="youtube" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'about_live' }}>
+        Watch on YouTube
+      </Cta>
+    </div>
+  </section>
+
+  <!-- My Journey -->
+  <section class="section journey" aria-labelledby="journey-title">
+    <div class="container">
+      <h2 id="journey-title" class="display-m">My <em>Journey</em></h2>
       <ol class="tl" role="list">
         {
           FOUNDER.journey.map((c, i) => (
-            <li class="tl__item">
+            <li class:list={['tl__item', i === FOUNDER.journey.length - 1 && 'is-now']} data-reveal style={`--d:${i * 120}ms`}>
+              <p class="tl__period mono">{c.period}</p>
               <span class="tl__dot" aria-hidden="true" />
-              <div class="tl__body">
-                <p class="tl__period" set:html={rich(c.period)} />
-                <h3 class="tl__title">
-                  <span class="sr-only">Chapter {i + 1}: </span>
-                  {c.title}
-                </h3>
-                <p class="tl__text" set:html={rich(c.text)} />
-              </div>
+              <h3 class="tl__title">{c.title}</h3>
+              <p class="tl__text">{c.text}</p>
             </li>
           ))
         }
@@ -117,16 +130,17 @@ const ld = [
     </div>
   </section>
 
-  <section class="section section--tight acomm" aria-labelledby="acomm-title">
-    <div class="container container--narrow acomm__inner">
-      <p class="kicker">The community</p>
-      <h2 id="acomm-title" class="display-m">{plain(FOUNDER.community.heading)}</h2>
-      <p class="body">{FOUNDER.community.text}</p>
+  <!-- The Community -->
+  <section class="section acomm" aria-labelledby="acomm-title">
+    <div class="container"><div class="acomm__inner">
+      <p class="sec-index"><b>{A.community.kicker}</b></p>
+      <h2 id="acomm-title" class="display-l">{A.community.heading}</h2>
+      <p class="acomm__text">{A.community.text}</p>
       <div class="acomm__ctas">
-        <Cta href={LINKS.telegram} variant="gold" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'about' }}>
-          Join free Telegram community
+        <Cta href={LINKS.telegram} variant="gold" size="lg" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'about' }}>
+          Join Free Telegram Community
         </Cta>
-        <Cta href={AVAIL_OFFERS_HREF} variant="ghost" icon="arrow-right" track="explore_offers_click" trackData={{ location: 'about' }}>Explore gold &amp; crypto offers</Cta>
+        <Cta href={AVAIL_OFFERS_HREF} variant="ghost" size="lg" icon="arrow-right" track="explore_offers_click" trackData={{ location: 'about' }}>Explore Gold &amp; Crypto Offers</Cta>
       </div>
       {
         socials.length > 0 && (
@@ -143,76 +157,101 @@ const ld = [
         )
       }
       <p class="micro acomm__note">{EDU_DISCLAIMER} <a href="/disclosures">Disclosures</a></p>
-    </div>
+    </div></div>
   </section>
 </BaseLayout>
 
 <style>
-  .ahero {
+  /* ── About Me ── */
+  .ab {
     position: relative;
     overflow: hidden;
-    padding: calc(var(--header-h) + clamp(1.25rem, 4vw, 2.75rem)) 0 clamp(1.25rem, 3.5vw, 2.5rem);
-    background: radial-gradient(60% 90% at 0% 0%, rgb(203 180 119 / 0.08), transparent 70%), var(--c-ink);
+    padding: calc(var(--header-h) + clamp(1.75rem, 5vw, 4rem)) 0 clamp(2rem, 5vw, 4rem);
+    background: radial-gradient(50% 70% at 18% 30%, rgb(203 180 119 / 0.09), transparent 70%), var(--c-ink);
     border-bottom: 1px solid var(--line);
   }
-  .ahero__grid { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 5vw, 3.5rem); align-items: center; }
-  .ahero__photo { margin: 0; width: clamp(180px, 22vw, 260px); }
-  .ahero__photo img, .ahero__ph { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; border: 1px solid var(--c-gold-line); }
-  .ahero__ph {
-    position: relative;
+  .ab__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 5.5rem); align-items: center; }
+  .ab__photo { position: relative; margin: 0 1.25rem 1.25rem 0; max-width: 440px; }
+  /* offset gold frame behind the portrait */
+  .ab__photo::before { content: ''; position: absolute; inset: 1.25rem -1.25rem -1.25rem 1.25rem; border: 1px solid var(--c-gold-line); border-radius: 4px; }
+  .ab__photo img, .ab__ph { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; object-position: 50% 30%; border-radius: 4px; filter: saturate(0.95) contrast(1.03); }
+  .ab__ph { display: grid; place-items: center; background: linear-gradient(165deg, #242320, #151515); font-size: 4rem; font-weight: 800; color: var(--c-gold-text); }
+  .ab__cap {
+    position: absolute;
+    left: -0.75rem;
+    bottom: 2.25rem;
     display: grid;
-    place-items: center;
-    background: repeating-linear-gradient(90deg, rgb(243 240 232 / 0.03) 0 1px, transparent 1px 36px), linear-gradient(165deg, #242320, #151515);
+    gap: 0.15rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--c-ink);
+    border: 1px solid var(--line-2);
+    border-left: 2px solid var(--c-gold);
   }
-  .ahero__ph > span:first-child { font-size: 4rem; font-weight: 800; background: var(--g-metal); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .ahero__phtag { position: absolute; top: 0.7rem; left: 0.7rem; padding: 0.25rem 0.5rem; font-size: 0.68rem; font-weight: 600; color: var(--text-3); border: 1px dashed var(--line-2); border-radius: 999px; }
-  .ahero__copy { display: grid; gap: 0.6rem; justify-items: start; max-width: 42rem; }
-  .ahero__name { font-size: 1rem; font-weight: 600; color: var(--c-ivory); }
-  .ahero__name span { font-weight: 500; color: var(--text-3); }
-  .ahero__pos { font-size: 1.0625rem; font-weight: 600; color: var(--c-gold-text); }
+  .ab__cap span:first-child { color: var(--c-ivory); font-weight: 600; }
+  .ab__cap span:last-child { color: var(--text-3); }
 
-  /* Sessions */
-  .sess__grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.25rem clamp(1.5rem, 5vw, 3.5rem); align-items: start; }
-  .sess__main { display: grid; gap: 0.9rem; }
-  .sess__markets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .sess__markets li { padding: 0.3rem 0.7rem; font-size: 0.8125rem; font-weight: 600; color: var(--c-gold-text); background: var(--c-gold-soft); border: 1px solid var(--c-gold-line); border-radius: 999px; }
-  .sess__focus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.1rem 1.5rem; }
-  .sess__focus li { display: grid; grid-template-columns: auto 1fr; gap: 0.55rem; align-items: start; padding: 0.55rem 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.45; color: var(--text-2); }
-  .sess__focus :global(svg) { margin-top: 0.2rem; color: var(--c-gold-text); }
-  .sched { display: grid; gap: 0.35rem; padding: 1.1rem 1.15rem; background: var(--c-ink-3); border: 1px solid var(--c-gold-line); border-radius: 14px; }
-  .sched__days { font-size: 1.0625rem; font-weight: 600; }
-  .sched__time { font-size: clamp(1.5rem, 1.2rem + 1vw, 1.9rem); font-weight: 700; letter-spacing: -0.01em; color: var(--c-gold-text); line-height: 1.15; }
-  .sched__note { margin: 0.2rem 0 0.5rem; }
+  .ab__copy { display: grid; gap: 1rem; justify-items: start; max-width: 38rem; }
+  .ab__title { font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-gold-text); margin-top: -0.35rem; }
+  .ab__p { font-size: clamp(1rem, 0.95rem + 0.3vw, 1.175rem); line-height: 1.65; color: var(--text-2); text-wrap: pretty; }
+  .ab__quote { margin: 0.75rem 0 0; padding: 1rem 0 0 1.25rem; border-left: 2px solid var(--c-gold); display: grid; gap: 0.35rem; }
+  .ab__qlabel { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); }
+  .ab__qtext { font-family: var(--f-display); font-optical-sizing: auto; font-style: italic; font-size: clamp(1.5rem, 1.15rem + 1.6vw, 2.3rem); line-height: 1.15; color: var(--c-ivory); text-wrap: balance; }
 
-  /* Timeline */
-  .journey h2 { margin-bottom: 1rem; }
-  .tl { position: relative; display: grid; gap: 0.6rem; padding-left: 1.5rem; }
-  .tl::before { content: ''; position: absolute; left: 5px; top: 0.6rem; bottom: 0.6rem; width: 1px; background: linear-gradient(var(--c-gold-line), var(--line) 80%); }
-  .tl__item { position: relative; }
-  .tl__dot { position: absolute; left: calc(-1.5rem + 1px); top: 1.15rem; width: 9px; height: 9px; border-radius: 50%; background: var(--c-ink); border: 1.5px solid var(--c-gold); }
-  .tl__item:last-child .tl__dot { background: var(--c-gold); }
-  .tl__body { display: grid; gap: 0.2rem; padding: 0.8rem 1rem; background: var(--c-ink-3); border: 1px solid var(--line); border-radius: 12px; }
-  .tl__period { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-gold-text); }
-  .tl__title { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
-  .tl__text { font-size: 0.9375rem; line-height: 1.55; color: var(--text-2); }
+  /* ── Sessions ledger ── */
+  .sess__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 2rem; margin-bottom: clamp(1.25rem, 3vw, 2rem); }
+  .sess__markets { font-size: clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem); color: var(--c-gold-text); padding: 0.45rem 0.8rem; border: 1px solid var(--c-gold-line); border-radius: 3px; }
+  .ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(1.5rem, 4vw, 3.5rem); border-top: 1px solid var(--line-2); }
+  .ledger li { display: grid; grid-template-columns: 2.5rem 1fr; gap: 0.75rem; align-items: baseline; padding: 0.95rem 0; border-bottom: 1px solid var(--line); font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem); color: var(--c-ivory); line-height: 1.45; }
+  .ledger__n { font-size: 0.75rem; color: var(--c-gold-text); }
 
-  .acomm__inner { display: grid; gap: 0.6rem; justify-items: start; }
-  .acomm__ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.3rem; }
-  .acomm__social { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-top: 0.4rem; }
-  .acomm__social a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-size: 0.875rem; font-weight: 600; color: var(--text-2); text-decoration: none; }
+  /* ── Join Me Live band ── */
+  .live { padding-block: clamp(2rem, 5vw, 3.5rem); background: linear-gradient(90deg, rgb(214 54 59 / 0.08), transparent 60%), var(--c-ink-2); border-block: 1px solid var(--line); }
+  .live__inner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.25rem clamp(2rem, 5vw, 4rem); align-items: center; }
+  .live__slot { display: grid; gap: 0.15rem; padding-left: clamp(1.25rem, 3vw, 2.5rem); border-left: 1px solid var(--line-2); }
+  .live__days { font-size: 1rem; color: var(--text-2); }
+  .live__time { font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.6rem); font-weight: 500; letter-spacing: -0.02em; color: var(--c-gold-text); line-height: 1.1; }
+  .live__line { font-size: 0.9375rem; color: var(--text-3); }
+
+  /* ── Journey timeline ── */
+  .journey h2 { margin-bottom: clamp(1.5rem, 4vw, 2.75rem); }
+  .tl { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.25rem, 3vw, 2.5rem); }
+  .tl::before { content: ''; position: absolute; left: 0; right: 0; top: 2.05rem; height: 1px; background: linear-gradient(90deg, var(--line-2), var(--c-gold-line)); }
+  .tl__item { position: relative; display: grid; gap: 0.5rem; align-content: start; }
+  .tl__period { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); height: 1.4rem; }
+  .tl__dot { width: 11px; height: 11px; margin: 0.1rem 0 0.6rem; border-radius: 50%; background: var(--c-ink); border: 1.5px solid var(--line-2); }
+  .tl__item.is-now .tl__dot { background: var(--c-gold); border-color: var(--c-gold); box-shadow: 0 0 0 5px rgb(203 180 119 / 0.15); }
+  .tl__item.is-now .tl__period { color: var(--c-gold-text); }
+  .tl__title { font-family: var(--f-display); font-optical-sizing: auto; font-weight: 500; font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.75rem); line-height: 1.15; }
+  .tl__text { font-size: 0.9875rem; line-height: 1.6; color: var(--text-2); max-width: 30em; }
+
+  /* ── Community ── */
+  .acomm { border-top: 1px solid var(--line); background: radial-gradient(60% 80% at 100% 100%, rgb(203 180 119 / 0.07), transparent 70%); }
+  .acomm__inner { display: grid; gap: 0.85rem; justify-items: start; max-width: 860px; }
+  .acomm__text { font-size: clamp(1rem, 0.95rem + 0.3vw, 1.15rem); color: var(--text-2); max-width: 36em; }
+  .acomm__ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.35rem; }
+  .acomm__social { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 0.25rem; }
+  .acomm__social a { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px; font-size: 0.875rem; font-weight: 600; color: var(--text-2); text-decoration: none; }
   .acomm__social a:hover { color: var(--c-gold-text); }
-  .acomm__note { margin-top: 0.4rem; }
+  .acomm__note { margin-top: 0.5rem; }
   .acomm__note a { color: var(--text-2); }
 
-  @media (max-width: 860px) {
-    .sess__grid { grid-template-columns: 1fr; }
+  @media (max-width: 900px) {
+    .ab__grid { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 2rem; }
+    .live__inner { grid-template-columns: 1fr; justify-items: start; }
+    .live__slot { padding-left: 0; border-left: 0; }
+    .tl { grid-template-columns: 1fr; gap: 0; padding-left: 1.75rem; }
+    .tl::before { left: 5px; right: auto; top: 0.5rem; bottom: 0.5rem; width: 1px; height: auto; background: linear-gradient(var(--line-2), var(--c-gold-line)); }
+    .tl__item { padding-bottom: 1.75rem; }
+    .tl__dot { position: absolute; left: calc(-1.75rem); top: 0.2rem; margin: 0; }
+    .tl__period { height: auto; }
   }
   @media (max-width: 700px) {
-    .ahero__grid { grid-template-columns: 1fr; }
-    .ahero__photo { width: 132px; }
-    .ahero__ph > span:first-child { font-size: 2.6rem; }
-    .ahero__phtag { top: auto; bottom: 0.5rem; left: 0.5rem; font-size: 0.6rem; }
-    .sess__focus { grid-template-columns: 1fr; }
+    .ab__grid { grid-template-columns: 1fr; }
+    .ab__photo { width: min(78%, 320px); }
+    .ledger { grid-template-columns: 1fr; }
     .acomm__ctas { display: grid; width: 100%; }
     .acomm__ctas :global(.btn) { width: 100%; }
   }

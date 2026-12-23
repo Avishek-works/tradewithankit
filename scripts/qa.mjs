@@ -32,6 +32,7 @@ const ALL_PAGES = [
   '/404',
 ];
 const VIEWPORTS = {
+  large: { width: 1920, height: 1080 },
   desktop: { width: 1440, height: 900 },
   laptop: { width: 1280, height: 800 },
   tablet: { width: 820, height: 1180 },

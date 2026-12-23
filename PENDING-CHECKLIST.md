@@ -9,7 +9,7 @@ Tick each item as it is supplied.
 | ☐ | Item | Size / format | Where it goes |
 |---|---|---|---|
 | ☐ | Trade with Ankit official logo | Horizontal, for dark backgrounds; SVG preferred, or PNG ≥ 640×160 on transparent | `public/brand/tradewithankit-logo.svg`, then set `SITE_LOGO` in `src/config/assets.ts`. Run `npm run og` to refresh the share images and icons. |
-| ☐ | Ankit's photograph | 4:5, ≥ 800×1000 | `public/founder/ankit.webp`, then set `FOUNDER_PHOTO` in `assets.ts` |
+| ☑ | Ankit's photograph | Supplied ("Natural low-light portrait.png"), converted to `public/founder/ankit.webp` (800×1200) + `ankit-480.webp`. Used on the About page only, never in the homepage hero. | Please confirm it is approved for public use. |
 | ☐ | ELEFIN campaign poster | 1080×1350 (4:5) | `public/posters/elefin-poster.webp` → `POSTERS.elefin` in `assets.ts` |
 | ☐ | SHARK EXCHANGE campaign poster | 1080×1350 (4:5) | `public/posters/shark-exchange-poster.webp` |
 | ☐ | COINSWITCH campaign poster | 1920×1080 (16:9) | `public/posters/coinswitch-poster.webp` |
@@ -28,16 +28,41 @@ To replace a poster, drop the file in place, then in `assets.ts` set `src` to th
 |---|---|---|
 | ☐ | COINSWITCH account-opening URL | `PARTNER_LINKS.coinswitch` in `src/config/links.ts`. Until then the button shows a "coming soon" notice. |
 | ☐ | COINSWITCH offer, benefits, eligibility, dates and affiliate arrangement | `src/config/partners.ts` (COINSWITCH entry) |
-| ☐ | Whether the COINSWITCH claim form's user ID field is required | `src/lib/forms/definitions.ts` |
+| ☑ | COINSWITCH user ID field | Now **required**: verification matches registered mobile + user ID to the same sheet row. |
 | ☐ | Final offer values, eligibility and dates for ELEFIN, SHARK EXCHANGE, LEMONN and IND Money | These follow MBL's pages. Update them when MBL's are updated. |
 | ☐ | Platforms' regulatory status and registrations | Placeholders in each brand's disclosures (to be provided by the platforms) |
 | ☐ | Confirmation that the MBL referral links, codes and flows may be used on this site | `links.ts`: ELEFIN `go/mbl`, SHARK `code=MBL`, LEMONN, IND Money, VIP Club, Pro Course, Telegram claims bot (`@MBLGoldBot`) |
+
+## COINSWITCH verification (master brief, Part E)
+
+The code is complete and tested with demo data. It switches on when these are supplied — **do not commit them; set them in Vercel**.
+
+| ☐ | Item | Where |
+|---|---|---|
+| ☐ | Google Sheet file ID (the one permanent sheet) | `COINSWITCH_SHEET_ID` |
+| ☐ | Tab name | `COINSWITCH_SHEET_TAB` (default `Campaign`) |
+| ☐ | Exact header names of the identifier columns and the completion column, and the values that mean "completed" | `match`, `completedColumn`, `completedValues` in `src/config/verification.ts` (currently the demo placeholders *Registered Mobile*, *CoinSwitch ID*, *Completed*) |
+| ☐ | Which form fields map to which columns (if different from mobile + user ID) | `match[].field` in `verification.ts` |
+| ☐ | Google service account (Sheets API enabled) and its key; share the sheet with its email as **Viewer** | `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` |
+| ☐ | Telegram bot token; bot added to the VIP group as admin with only "Invite users via link" | `TELEGRAM_BOT_TOKEN` |
+| ☐ | VIP group chat ID (`-100…`) | `TELEGRAM_VIP_CHAT_ID` |
+| ☐ | Redis store (Upstash or Vercel KV integration) | `VERIFY_STORE=redis` + REST URL/token |
+| ☐ | Confirm invite expiry (48 h now) and re-check cooldown (60 s) | `inviteExpiryHours`, `recheckCooldownSeconds` in `verification.ts` |
+
+## Market data and regulatory approvals ⚠
+
+| ☐ | Item | Where |
+|---|---|---|
+| ☐ | Approval + display licence for WTI, NASDAQ 100, S&P 500, DXY (built but **off**) | See MARKET-DATA.md, then `GLOBAL_MARKETS_PROVIDER`, `TWELVEDATA_API_KEY` |
+| ☐ | Legal review: live gold/forex prices beside ELEFIN / SHARK EXCHANGE account links (RBI/FEMA) | MARKET-DATA.md → "Indian regulatory notes" |
+| ☐ | Legal review: LEMONN / IND Money referrals and SEBI's 2024 rules on unregistered persons | Same |
+| ☐ | Hindi version of the crypto (VDA) risk disclaimer recommended by ASCI | `src/config/legal.ts` |
 
 ## Founder content
 
 | ☐ | Item | Where |
 |---|---|---|
-| ☐ | Additional journey details (how it started, the year MBL was co-founded, anything else to share) | `journey` in `src/config/founder.ts` |
+| ☑ | About page copy (About Me, sessions, Join Me Live, My Journey, Community) | Supplied; used verbatim from `FOUNDER.about` / `journey` in `src/config/founder.ts` |
 
 ## Contact and social
 
@@ -57,7 +82,7 @@ To replace a poster, drop the file in place, then in `assets.ts` set `src` to th
 | ☐ | Legal review and approval dates on the policy pages | `updated="…"` in each legal page |
 | ☐ | Production domain | `PUBLIC_SITE_URL` |
 | ☐ | Form secret and submission storage: webhook to the existing MBL backend | `FORM_SECRET`, `SUBMISSIONS_DRIVER=webhook`, `SUBMISSIONS_WEBHOOK_URL`, `SUBMISSIONS_WEBHOOK_SECRET` |
-| ☐ | Gold price feed key | `TWELVEDATA_API_KEY`. Without it, Gold shows "Unavailable". |
+| ☑ | Gold/Silver prices | Keyless (gold-api.com). No key needed. |
 | ☐ | Optional: YouTube Data API key for real "Live now" detection | `YOUTUBE_API_KEY`. Without it, the site shows the published schedule and the latest video, and never claims a stream is live. |
 | ☐ | Optional: Cloudflare Turnstile and GA4 | See `.env.example` |
 | ☐ | Before launch: replace every remaining `[[…]]`, then set `showDraftMarkers: false` | `src/config/site.ts` |

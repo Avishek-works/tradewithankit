@@ -57,8 +57,8 @@ export const FOUNDER = {
     'Intraday trading setups',
     'Entry, stop-loss and target explanations',
     'The reasoning behind each trading setup',
-    'US economic events — CPI, NFP and Federal Reserve announcements',
-    'How gold and crypto react to those events',
+    'US economic events – CPI, NFP and Federal Reserve announcements',
+    'How gold and crypto react to these events',
     'Practical risk management',
     'Trading psychology',
   ],
@@ -66,7 +66,13 @@ export const FOUNDER = {
    * Published live-session schedule (channel description). Always presented as the
    * published schedule — never as proof that a stream is live right now.
    */
-  schedule: { days: 'Monday to Friday', time: '7 PM – 10 PM IST', short: 'Mon–Fri · 7–10 PM IST' },
+  schedule: {
+    days: 'Monday to Friday',
+    time: '7 PM – 10 PM IST',
+    short: 'Mon–Fri · 7–10 PM IST',
+    /** Machine-readable copy of the same published schedule (IST): ISO weekdays 1–7, minutes after midnight. */
+    window: { weekdays: [1, 2, 3, 4, 5], start: 19 * 60, end: 22 * 60 },
+  },
   /** Channel-description disclaimer, written in the third person for the website. */
   disclaimer:
     'Content is for educational purposes only, not personalised investment advice. Trading involves significant risk of loss. Ankit Jain is not a SEBI-registered investment adviser.',
@@ -82,22 +88,43 @@ export const FOUNDER = {
   introMore:
     'Sessions also cover how gold and crypto react to US economic events such as CPI, NFP and Federal Reserve announcements, along with practical risk management and trading psychology.',
 
-  /** About page timeline. Confirmed items are plain text; the rest are client placeholders. */
+  /**
+   * About page — client-approved copy (master brief, Part F). Use VERBATIM; do not paraphrase or add to it.
+   */
+  about: {
+    greeting: 'Hi, I’m Ankit Jain.',
+    title: 'Trader & Entrepreneur',
+    paragraphs: [
+      'From Indian markets to Gold & Crypto, my approach to trading has always been simple – patience, discipline and risk management.',
+      'On Trade with Ankit, I trade live in Hindi and share what I see on the charts, why I take a trade and when I choose to stay out.',
+    ],
+    philosophyLabel: 'My Philosophy',
+    philosophy: 'Never force a trade. Wait for your setup.',
+    marketsLine: 'Gold (XAUUSD) · Bitcoin (BTC) · Cryptocurrency',
+    live: { heading: 'Join Me Live', days: 'Monday to Friday.', time: '7 PM – 10 PM IST.', line: 'Gold & Crypto Live Trading in Hindi.' },
+    community: {
+      kicker: 'The Community',
+      heading: 'Let’s Trade & Learn Together.',
+      text: 'Stay connected beyond the live sessions. Join my free Telegram community for market updates, analysis and trading insights.',
+    },
+  },
+
+  /** About page “My Journey” — client-approved copy, verbatim. `period` is a short label, not a date. */
   journey: [
     {
-      period: '[[Year]]',
-      title: 'How it started',
-      text: '[[How Ankit’s journey in the markets began — to be supplied by the client.]]',
+      period: 'Chapter 01',
+      title: 'Investographer',
+      text: 'Srujan Gaurkar and I built Investographer, home to India’s biggest trading podcast, with over 1 million subscribers on YouTube.',
     },
     {
-      period: '[[Year]]',
+      period: 'Chapter 02',
       title: 'Market Breakout Live',
-      text: 'Co-founded Market Breakout Live (MBL). [[Year and any further detail to be supplied by the client.]]',
+      text: 'We took trading education live, sharing our analysis and trading decisions in the Indian stock market in real time.',
     },
     {
-      period: 'Today',
+      period: 'Now',
       title: 'Trade with Ankit',
-      text: 'Gold & crypto live trading in Hindi — Monday to Friday, 7 PM – 10 PM IST (published schedule).',
+      text: 'I bring the same approach to global markets, trading Gold & Crypto live in Hindi during the New York session.',
     },
   ] satisfies JourneyChapter[],
 

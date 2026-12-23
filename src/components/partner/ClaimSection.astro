@@ -6,6 +6,7 @@ import { rich } from '../../lib/text';
 import Form from '../Form.astro';
 import Cta from '../Cta.astro';
 import Icon from '../Icon.astro';
+import VerifyPanel from './VerifyPanel.astro';
 import { SITE } from '../../config/site';
 
 interface Props {
@@ -27,6 +28,7 @@ const c = p.claim;
         {c.kind === 'form' ? (
           <div class="claim__card">
             <Form id={c.formId} note="Used only to verify your request. Never shared publicly." />
+            {c.formId === 'coinswitch-claim' && <VerifyPanel />}
           </div>
         ) : (
           <div class="claim__card">

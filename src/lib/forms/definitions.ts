@@ -121,7 +121,7 @@ export const FORMS: Record<FormId, FormDef> = {
         span: 'half',
         copyFrom: { field: 'mobile', label: 'Same as above' },
       },
-      { name: 'accountId', label: 'COINSWITCH user ID', type: 'text', rule: 'accountId', maxLength: 40, hint: 'Optional — shown in your COINSWITCH profile. This is an identifier, not a password. [[Client to confirm if required.]]', span: 'full' },
+      { name: 'accountId', label: 'COINSWITCH user ID', type: 'text', required: true, rule: 'accountId', maxLength: 40, hint: 'Shown in your COINSWITCH app profile. It’s an identifier, not a password — we use it with your registered mobile to verify your campaign steps.', span: 'full' },
       { name: 'consent', label: CONSENT_CLAIM('COINSWITCH'), type: 'checkbox', required: true, span: 'full' },
     ],
     success: {

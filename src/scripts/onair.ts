@@ -20,7 +20,11 @@ if (root) {
     fallback.hidden = true;
     playBtn.hidden = false;
     playBtn.setAttribute('aria-label', `Play: ${label}`);
-    thumb.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    // Prefer the full-resolution poster; fall back when YouTube has no maxres (it serves a 120×90 stub).
+    const low = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    thumb.onerror = () => { thumb.onerror = null; thumb.src = low; };
+    thumb.onload = () => { if (thumb.naturalWidth <= 120) { thumb.onload = null; thumb.src = low; } };
+    thumb.src = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
     thumb.hidden = false;
     playBtn.onclick = () => {
       const f = document.createElement('iframe');
