@@ -9,18 +9,18 @@ Tick each item as it is supplied.
 | ☐ | Item | Size / format | Where it goes |
 |---|---|---|---|
 | ☑ | Trade with Ankit official logo | Supplied (transparent PNG). Original in `brand-source/`; web copies via `npm run brand` | Used in the header and footer. Optional: an SVG version would be sharper at every size. Also used in the share images; the bull emblem is used for the favicon and app icons. |
-| ☑ | Ankit's photograph | Supplied ("Natural low-light portrait.png"), converted to `public/founder/ankit.webp` (800×1200) + `ankit-480.webp`. Used on the About page only, never in the homepage hero. | Please confirm it is approved for public use. |
-| ☐ | ELEFIN campaign poster | 1080×1350 (4:5) | `public/posters/elefin-poster.webp` → `POSTERS.elefin` in `assets.ts` |
-| ☐ | SHARK EXCHANGE campaign poster | 1080×1350 (4:5) | `public/posters/shark-exchange-poster.webp` |
-| ☐ | COINSWITCH campaign poster | 1920×1080 (16:9) | `public/posters/coinswitch-poster.webp` |
-| ☐ | LEMONN campaign poster | 1080×1350 (4:5) | `public/posters/lemonn-poster.webp` |
-| ☐ | IND Money campaign poster | 1920×1080 (16:9) | `public/posters/ind-poster.webp` |
+| ☑ | Ankit's photograph | Supplied ("Natural low-light portrait.png"), converted to `public/founder/ankit.webp` (1024×1536, full resolution) + `ankit-480.webp`. Used on the About page only, never in the homepage hero. | Please confirm it is approved for public use. |
+| ☑ | ELEFIN campaign poster | Supplied (1254×1254) | `brand-source/poster-elefin.png` → `public/posters/elefin-poster.webp` |
+| ☑ | SHARK EXCHANGE campaign poster | Supplied (1254×1254) | `brand-source/poster-shark-exchange.png` → `public/posters/shark-exchange-poster.webp` |
+| ☑ | COINSWITCH campaign poster | Supplied (1254×1254) | `brand-source/poster-coinswitch.png` → `public/posters/coinswitch-poster.webp` |
+| ☑ | LEMONN campaign poster | Supplied (1254×1254) | `brand-source/poster-lemonn.png` → `public/posters/lemonn-poster.webp` |
+| ☑ | IND Money campaign poster | Supplied (1254×1254) | `brand-source/poster-ind.png` → `public/posters/ind-poster.webp` |
 | ☑ | COINSWITCH logo | Supplied (dark-background wordmark, 200×53 px). Original in `brand-source/` | Used on the offer card, campaign page and menus. Optional: a larger or SVG copy of the same dark version would look crisper on high-density screens. |
 | ☐ | Complete LEMONN logo | The current file is cropped, so only the fruit mark is used | `public/brands/lemonn.png` |
 | ☐ | Replacement logos for ELEFIN, SHARK EXCHANGE and IND Money (optional) | Same file names | The current files come from the MBL website |
 | ☐ | Offers & Giveaways artwork and campaigns | 1080×1350 | `src/data/campaigns.ts`. The two current entries are tagged "Sample · details TBC". |
 
-To replace a poster, drop the file in place, then in `assets.ts` set `src` to the new path and `placeholder: false`.
+To replace a poster, overwrite the file in `brand-source/` and run `npm run brand`.
 
 ## Brand and offer information
 

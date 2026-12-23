@@ -19,7 +19,7 @@
  * Trade with Srujan: same file without the COINSWITCH entry.
  */
 import { FOUNDER } from './founder';
-import { POSTERS, type ImageAsset } from './assets';
+import { POSTERS, type PosterAsset } from './assets';
 
 export type PartnerSlug = 'elefin' | 'shark-exchange' | 'coinswitch' | 'lemonn' | 'ind';
 export type CategoryId = 'gold-crypto' | 'indian-markets';
@@ -60,7 +60,7 @@ export interface Partner {
   offer: {
     heading: string;
     intro: string;
-    poster: { src: string | null; alt: string; ratio: '4/5' | '1/1' | '16/9'; placeholder: boolean };
+    poster: { src: string | null; srcset?: string; alt: string; ratio: '4/5' | '1/1' | '16/9'; placeholder: boolean };
     details: { label: string; value: string }[];
   };
   benefits?: { heading: string; intro: string; items: { title: string; body: string }[] };
@@ -73,10 +73,10 @@ export interface Partner {
   disclosures: string[];
 }
 
-/** Poster slot from the asset list (placeholder file until the client's artwork arrives). */
-function poster(asset: ImageAsset, alt: string): Partner['offer']['poster'] {
+/** Poster slot from the asset list. */
+function poster(asset: PosterAsset): Partner['offer']['poster'] {
   const ratio = asset.width > asset.height ? '16/9' : asset.width === asset.height ? '1/1' : '4/5';
-  return { src: asset.src, alt, ratio, placeholder: asset.placeholder };
+  return { src: asset.src, srcset: asset.srcset, alt: asset.alt, ratio, placeholder: asset.placeholder };
 }
 
 /** ELEFIN campaign condition — change here and it updates everywhere. */
@@ -91,7 +91,7 @@ const NOT_ADVICE = FOUNDER.disclaimer;
 const OFFER_TERMS =
   'Offers and benefits are subject to the platform’s terms, eligibility checks and availability, are not guaranteed, and may be changed or withdrawn without notice.';
 const OVERSEAS =
-  'Residents of India should make sure any transfer to an overseas platform complies with applicable law, including FEMA and the RBI’s Liberalised Remittance Scheme, and may refer to the RBI’s Alert List of unauthorised forex trading platforms.';
+  'Residents of India should make sure any transfer to an overseas platform complies with applicable law, including FEMA and the RBI’s Liberalised Remittance Scheme, and may refer to the RBI’s Alert List of unauthorised trading platforms.';
 
 export const PARTNERS: Partner[] = [
   /* ───────────────────────────── ELEFIN (MBL content) ───────────────────────────── */
@@ -134,7 +134,7 @@ export const PARTNERS: Partner[] = [
     offer: {
       heading: 'The current *ELEFIN × MBL* campaign',
       intro: 'The conditions below apply to every claim.',
-      poster: poster(POSTERS.elefin, 'ELEFIN × MBL campaign poster'),
+      poster: poster(POSTERS.elefin),
       details: [
         { label: 'Benefits', value: 'Gold-related benefits · BTC-related benefits · MBL VIP Club access [[exact benefit values to be confirmed]]' },
         { label: 'Minimum deposit', value: `${ELEFIN_MIN_DEPOSIT} [[subject to campaign terms]]` },
@@ -249,7 +249,7 @@ export const PARTNERS: Partner[] = [
     offer: {
       heading: 'The current *SHARK EXCHANGE × MBL* campaign',
       intro: 'Benefits are issued after your first trade is verified.',
-      poster: poster(POSTERS['shark-exchange'], 'SHARK EXCHANGE × MBL campaign poster'),
+      poster: poster(POSTERS['shark-exchange']),
       details: [
         { label: 'Benefit', value: '[[First-trade benefit — to be confirmed by SHARK EXCHANGE / MBL]]' },
         { label: 'Qualifying trade', value: '[[Minimum size, eligible pairs, time window]]' },
@@ -343,7 +343,7 @@ export const PARTNERS: Partner[] = [
     offer: {
       heading: `The current *COINSWITCH × ${FOUNDER.brand}* campaign`,
       intro: 'Benefits are issued after your request is verified.',
-      poster: poster(POSTERS.coinswitch, `COINSWITCH × ${FOUNDER.brand} campaign poster`),
+      poster: poster(POSTERS.coinswitch),
       details: [
         { label: 'Offer', value: '[[Offer details — to be confirmed by COINSWITCH / the client]]' },
         { label: 'Who can claim', value: '[[Eligibility rules]]' },
@@ -442,7 +442,7 @@ export const PARTNERS: Partner[] = [
     offer: {
       heading: 'The current *LEMONN × MBL* campaign',
       intro: 'Offer details and eligibility for LEMONN accounts opened through MBL.',
-      poster: poster(POSTERS.lemonn, 'LEMONN × MBL campaign poster'),
+      poster: poster(POSTERS.lemonn),
       details: [
         { label: 'Offer', value: '[[Offer details — to be confirmed by LEMONN / MBL]]' },
         { label: 'Who can claim', value: '[[Eligibility — e.g. new accounts opened via MBL link]]' },
@@ -522,7 +522,7 @@ export const PARTNERS: Partner[] = [
     offer: {
       heading: 'The current *IND Money × MBL* campaign',
       intro: 'Benefits are issued after your request is verified.',
-      poster: poster(POSTERS.ind, 'IND Money × MBL campaign poster'),
+      poster: poster(POSTERS.ind),
       details: [
         { label: 'Offer', value: '[[Offer details — to be confirmed by IND Money / MBL]]' },
         { label: 'Who can claim', value: '[[Eligibility rules]]' },

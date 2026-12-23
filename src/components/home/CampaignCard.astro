@@ -34,8 +34,8 @@ const dates = dateLine(status, c.startDate, c.endDate);
   hidden={hidden}
   aria-labelledby={`campaign-${c.id}`}
 >
-  <div class="campaign__poster">
-    <PosterArt src={c.poster.src} alt={c.poster.alt} title="Campaign artwork" partner={partner?.name} tone={tone} seed={index * 5 + 4} />
+  <div class:list={['campaign__poster', c.poster.src && 'campaign__poster--art']}>
+    <PosterArt src={c.poster.src} srcset={c.poster.srcset} sizes="(max-width: 700px) 92vw, 490px" ratio={c.poster.src ? '1/1' : '4/5'} alt={c.poster.alt} title="Campaign artwork" partner={partner?.name} tone={tone} seed={index * 5 + 4} />
   </div>
   <div class="campaign__body">
     <div class="campaign__tags">
@@ -67,6 +67,13 @@ const dates = dateLine(status, c.startDate, c.endDate);
     overflow: hidden;
   }
   .campaign__poster :global(.poster) { height: 100%; aspect-ratio: auto; min-height: 100%; }
+  /* Client artwork: always the whole square poster — never cropped or stretched */
+  .campaign__poster--art { align-self: center; }
+  @media (min-width: 701px) {
+    .campaign__poster--art + .campaign__body { justify-content: center; }
+    .campaign__poster--art + .campaign__body .campaign__cta { margin-top: 0; }
+  }
+  .campaign__poster--art :global(.poster) { height: auto; min-height: 0; aspect-ratio: 1; }
   .campaign__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; padding: clamp(1.1rem, 2.4vw, 1.75rem); }
   .campaign__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.6rem; }
   .campaign__partner { font-size: 0.9rem; font-weight: 600; color: var(--text-2); }
@@ -78,7 +85,7 @@ const dates = dateLine(status, c.startDate, c.endDate);
 
   @media (max-width: 700px) {
     .campaign { grid-template-columns: 1fr; }
-    .campaign__poster :global(.poster) { aspect-ratio: 16 / 9; height: auto; min-height: 0; }
+    .campaign__poster:not(.campaign__poster--art) :global(.poster) { aspect-ratio: 16 / 9; height: auto; min-height: 0; }
     .campaign__cta, .campaign__cta :global(.btn) { width: 100%; }
   }
 </style>

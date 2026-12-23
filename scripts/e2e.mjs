@@ -386,16 +386,20 @@ for (const [path, formId, fill] of [
   const clock = ((await page.locator('[data-clock-time]').textContent()) ?? '').trim();
   check('Header: live IST clock', /^\d\d:\d\d [AP]M$/.test(clock), clock);
   const bar = page.locator('[data-bottom-cta-link]');
-  check('Bottom bar: "Avail offers", warm saffron gradient', /avail offers/i.test((await bar.textContent()) ?? '') && /linear-gradient/.test(await page.locator('[data-bottom-cta]').evaluate((e) => getComputedStyle(e).backgroundImage)));
-  const ctaBg = await page.locator('#gold-crypto-offers a.oc__btn').first().evaluate((e) => getComputedStyle(e).backgroundImage);
-  check('Primary CTAs: orange → saffron → gold gradient', /linear-gradient\(100deg, rgb\(255, 122, 26\).*rgb\(247, 181, 44\).*rgb\(217, 166, 60\)/.test(ctaBg), ctaBg.slice(0, 90));
+  const isGold = (sel) => page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return { ok: c.backgroundColor === 'rgb(224, 172, 36)' && !/255, 122, 26|255, 148, 25/.test(c.backgroundImage), bg: c.backgroundColor }; });
+  const barGold = await isGold('[data-bottom-cta]');
+  check('Bottom bar: "Avail offers", solid gold', /avail offers/i.test((await bar.textContent()) ?? '') && barGold.ok, barGold.bg);
+  for (const sel of ['#gold-crypto-offers a.oc__btn', '.hero .btn--primary', '.site-header .hcta', '#offers .campaign .btn--primary', '#live .btn--primary']) {
+    const g = await isGold(sel);
+    check(`Primary CTA is solid gold: ${sel}`, g.ok, g.bg);
+  }
   await bar.click();
   await page.waitForTimeout(500);
   check('Bottom bar: scrolls to Gold & Crypto', Math.abs(await page.evaluate(() => document.getElementById('gold-crypto').getBoundingClientRect().top)) < 120);
-  await page.evaluate(() => scrollTo(0, 0));
-  await page.locator('.site-header .hcta').click();
-  await page.waitForTimeout(500);
-  check('Header "Avail offers": scrolls to Gold & Crypto', Math.abs(await page.evaluate(() => document.getElementById('gold-crypto').getBoundingClientRect().top)) < 120);
+  const live = await page.locator('.site-header .hcta').evaluate((e) => ({ href: e.getAttribute('href'), target: e.target, text: e.textContent.trim() }));
+  check('Header: LIVE opens the YouTube channel in a new tab', live.href === 'https://www.youtube.com/@TradingwithAnkitYT' && live.target === '_blank' && /^LIVE/.test(live.text), JSON.stringify(live));
+  const rail = await page.locator('#offers [data-rail-for]:not([hidden]) img').evaluateAll((els) => els.map((e) => e.getAttribute('src')));
+  check('Home: the other four official posters under the featured offer', rail.length === 4 && rail.every((s) => /^\/posters\/[a-z-]+-poster\.webp$/.test(s)), rail.join());
   await page.locator('[data-drawer-open]').click();
   const nav = (await page.locator('[data-drawer] .drawer__link').allTextContents()).map((t) => t.trim());
   check('Mobile nav: Home · Offers & Giveaways · Gold & Crypto · Indian Markets · About · Contact', nav.join('|') === 'Home|Offers & Giveaways|Gold & Crypto|Indian Markets|About|Contact', nav.join('|'));
@@ -455,9 +459,6 @@ for (const w of [1440, 1024]) {
   await page.goto(`${base}/#indian-markets`, { waitUntil: 'networkidle' }); // = the nav "Indian Markets" href
   await page.waitForTimeout(500);
   check('Nav "Indian Markets" from another page lands on the Indian category', await page.locator('#indian-markets').isVisible());
-  await page.locator('.site-header .hcta').click();
-  await page.waitForTimeout(600);
-  check('Header "Avail offers" switches back to Gold & Crypto', await page.locator('#gold-crypto-offers').isVisible());
   await page.close();
 }
 
@@ -504,7 +505,10 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   const lay = await page.locator('#offer').evaluate((e) => { const a = e.querySelector('.offer__poster').getBoundingClientRect(), c = e.querySelector('.offer__copy').getBoundingClientRect(); return { left: a.left < c.left, w: Math.round(a.width) }; });
   check(`${slug}: campaign poster LEFT of offer details (desktop)`, lay.left && lay.w > 300, JSON.stringify(lay));
   const img = page.locator('#offer .poster img');
-  check(`${slug}: poster slot shows the labelled placeholder file`, (await img.count()) === 1 && /-poster-placeholder\.svg$/.test((await img.getAttribute('src')) ?? '') && /placeholder/i.test((await img.getAttribute('alt')) ?? ''));
+  await img.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => { const i = document.querySelector('#offer .poster img'); return i.complete && i.naturalWidth > 0; });
+  const pr = await img.evaluate((i) => { const r = i.getBoundingClientRect(); return { src: i.getAttribute('src'), shown: r.width / r.height, natural: i.naturalWidth / i.naturalHeight }; });
+  check(`${slug}: official poster, whole and undistorted`, (await img.count()) === 1 && pr.src === `/posters/${slug}-poster.webp` && Math.abs(pr.shown - pr.natural) < 0.01, JSON.stringify(pr));
   check(`${slug}: SEBI disclaimer in disclosures`, /not a SEBI-registered investment adviser/.test(await page.locator('#disclosures').textContent()));
   check(`${slug}: FAQ collapsed initially`, (await page.locator('.faq__item[open]').count()) === 0 && (await page.locator('.faq__item').count()) >= 5);
   await page.locator('.faq__q').first().click();
@@ -541,13 +545,55 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   check('About: Explore Gold & Crypto Offers CTA', (await page.locator('.acomm a', { hasText: 'Explore Gold & Crypto Offers' }).count()) === 1);
   check('About: community CTA to Telegram', /t\.me\/addlist\//.test((await page.locator('.acomm .btn', { hasText: 'Telegram' }).getAttribute('href')) ?? ''));
   await page.goto(`${base}/offers`, { waitUntil: 'networkidle' });
-  check('Offers: current offers listed', (await page.locator('[data-group="live"] [data-campaign]').count()) >= 1);
+  const op = await page.locator('[data-group="live"] [data-campaign] .poster img').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${e.getAttribute('src')}@${(r.width / r.height).toFixed(2)}`; }));
+  check('Offers: five current offers with their own square poster', op.length === 5 && new Set(op).size === 5 && op.every((s) => s.endsWith('@1.00')), op.join());
   await page.locator('.hl__media').first().click();
   check('Offers: media modal opens', (await page.locator('[data-media-modal][open]').count()) === 1);
   await page.keyboard.press('Escape');
   await page.goto(`${base}/offers?offers=empty`, { waitUntil: 'networkidle' });
   check('Offers: empty state', await page.locator('[data-group-empty]').isVisible());
   await page.close();
+}
+
+/* 10a. Upcoming live board: frozen clock, visitor in New York (the board must still follow IST). 2027-01-04 = Monday */
+for (const [name, at, phase, label, count] of [
+  ['Mon morning', '2027-01-04T09:15:30+05:30', 'next', 'Next live · today', 'in 10h 44m 30s'],
+  ['spec example (20h 42m 18s)', '2027-01-04T23:17:42+05:30', 'next', 'Next live · tomorrow', 'in 20h 42m 18s'],
+  ['one second before start', '2027-01-05T19:59:59+05:30', 'next', 'Next live · today', 'in 1s'],
+  ['exactly at start', '2027-01-05T20:00:00+05:30', 'live', 'Live now', 'LIVE'],
+  ['last second', '2027-01-05T22:29:59+05:30', 'live', 'Live now', 'LIVE'],
+  ['exactly at end', '2027-01-05T22:30:00+05:30', 'next', 'Next live · tomorrow', 'in 21h 30m 00s'],
+  ['Fri after the session', '2027-01-08T22:30:00+05:30', 'next', 'Next live', 'in 2d 21h 30m 00s'],
+  ['Sat 9 PM (no weekend session)', '2027-01-09T21:00:00+05:30', 'next', 'Next live', 'in 1d 23h 00m 00s'],
+  ['Sun 11 PM', '2027-01-10T23:00:00+05:30', 'next', 'Next live · tomorrow', 'in 21h 00m 00s'],
+  ['Mon 00:30 IST (still Sunday in New York)', '2027-01-11T00:30:00+05:30', 'next', 'Next live · today', 'in 19h 30m 00s'],
+]) {
+  const page = await newPage({ timezoneId: 'America/New_York' });
+  await page.clock.setFixedTime(new Date(at));
+  await page.goto(`${base}/`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-board][data-phase]');
+  const b = await page.evaluate(() => ({ phase: document.querySelector('[data-board]').dataset.phase, label: document.querySelector('[data-board-label]').textContent, count: document.querySelector('[data-board-count]').textContent }));
+  check(`Board, ${name}`, b.phase === phase && b.label === label && b.count === count, JSON.stringify(b));
+  await page.close();
+}
+{
+  const page = await newPage({ timezoneId: 'America/New_York' });
+  await page.clock.install({ time: new Date('2027-01-05T19:59:50+05:30') });
+  await page.goto(`${base}/`, { waitUntil: 'load' });
+  await page.waitForSelector('[data-board][data-phase]');
+  await page.clock.pauseAt(new Date('2027-01-05T19:59:55.500+05:30'));
+  const seen = [];
+  for (let i = 0; i < 6; i++) { seen.push(await page.locator('[data-board-count]').textContent()); await page.clock.runFor(1000); }
+  check('Board: ticks every second, then flips to LIVE on its own', seen.join('|') === 'in 5s|in 4s|in 3s|in 2s|in 1s|LIVE', seen.join('|'));
+  const hero = await page.locator('.hero').innerText();
+  check('Board: titled Upcoming live; old labels and disclaimer gone', /upcoming live/i.test(hero) && !/session board|next session|published schedule|check youtube/i.test(hero));
+  await page.close();
+}
+
+/* 10. Removed terminology: raw HTML of every page */
+for (const path of ['/', '/offers', '/about', '/contact', '/partners/elefin', '/partners/shark-exchange', '/partners/coinswitch', '/partners/lemonn', '/partners/ind', '/privacy-policy', '/terms-and-conditions', '/disclosures', '/404', '/site.webmanifest', '/sitemap.xml', '/robots.txt']) {
+  const html = await (await fetch(`${base}${path}`)).text();
+  check(`${path}: no "forex" anywhere in the source`, html.length > 0 && !/forex/i.test(html));
 }
 
 /* 10b. Brand assets, terminology, typography (latest revision) */

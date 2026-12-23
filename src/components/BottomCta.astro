@@ -1,6 +1,6 @@
 ---
 /**
- * Fixed bottom call-to-action, on every page: a slim, full-width bar in the warm primary-CTA gradient.
+ * Fixed bottom call-to-action, on every page: a slim, full-width bar in the solid metallic gold of the primary CTAs.
  *  • Home: scrolls to the Gold & Crypto brands.  • Brand pages: that brand's account action.
  *  • Offers page: the active offer.              • Everything else: back to the Gold & Crypto brands.
  */
@@ -64,8 +64,8 @@ if (cta.track) {
     inset: auto 0 0 0;
     z-index: 85;
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--cta-grad);
-    box-shadow: 0 -10px 30px -18px rgb(255 136 26 / 0.55);
+    background: var(--cta-fill);
+    box-shadow: 0 -10px 30px -18px rgb(224 172 36 / 0.5);
     transition: transform 0.3s var(--ease), opacity 0.3s;
   }
   :global(body.is-typing) .bottom-cta { transform: translateY(110%); opacity: 0; pointer-events: none; }
@@ -91,7 +91,7 @@ if (cta.track) {
     transition: background-color 0.2s;
   }
   @media (hover: hover) { .bottom-cta__btn:hover { background: rgb(255 255 255 / 0.12); } }
-  .bottom-cta__btn:active { background: rgb(120 60 0 / 0.14); }
+  .bottom-cta__btn:active { background: rgb(90 62 0 / 0.14); }
   .bottom-cta__btn:focus-visible { outline: 2px solid var(--cta-fg); outline-offset: -4px; }
   .bottom-cta__btn :global(svg) { width: 15px; height: 15px; }
 </style>

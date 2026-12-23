@@ -23,22 +23,31 @@ export interface ImageAsset {
   note: string;
 }
 
-const poster = (slug: PartnerSlug, name: string, width: number, height: number): ImageAsset => ({
-  src: `/posters/${slug}-poster-placeholder.svg`,
+export interface PosterAsset extends ImageAsset {
+  srcset?: string;
+  /** Describes the artwork, including the text printed on it. */
+  alt: string;
+}
+
+/** Client-supplied square artwork (originals in /brand-source; WebP copies via `npm run brand`, never cropped). */
+const poster = (slug: PartnerSlug, name: string, alt: string): PosterAsset => ({
+  src: `/posters/${slug}-poster.webp`,
+  srcset: `/posters/${slug}-poster-640.webp 640w, /posters/${slug}-poster.webp 1254w`,
   final: `/posters/${slug}-poster.webp`,
-  width,
-  height,
-  placeholder: true,
+  width: 1254,
+  height: 1254,
+  placeholder: false,
   note: `${name} campaign poster`,
+  alt,
 });
 
-/** Campaign posters — ratios follow the existing MBL brand pages (IND Money is landscape). */
-export const POSTERS: Record<PartnerSlug, ImageAsset> = {
-  elefin: poster('elefin', 'ELEFIN', 1080, 1350),
-  'shark-exchange': poster('shark-exchange', 'SHARK EXCHANGE', 1080, 1350),
-  coinswitch: poster('coinswitch', 'COINSWITCH', 1920, 1080),
-  lemonn: poster('lemonn', 'LEMONN', 1080, 1350),
-  ind: poster('ind', 'IND Money', 1920, 1080),
+/** Official campaign posters, supplied by the client (1:1). */
+export const POSTERS: Record<PartnerSlug, PosterAsset> = {
+  elefin: poster('elefin', 'ELEFIN', 'ELEFIN poster: MBL Gold & BTC VIP Club, ₹0 instead of ₹25,000 a year. Open an account using our link, deposit at least $50 and send your registered email to @MBLGoldBot on Telegram. Partner code MBL.'),
+  'shark-exchange': poster('shark-exchange', 'SHARK EXCHANGE', 'SHARK EXCHANGE poster: unlock the Crypto Trading VIP Club. Sign up using our link and complete your first trade. Referral code MBL.'),
+  coinswitch: poster('coinswitch', 'COINSWITCH', 'Trade with Ankit and CoinSwitch poster: 1 trade, 3 free benefits — Gold & Crypto Trading Course, US Stocks VIP Club and MRR Indicator. Sign up using our link, complete KYC and place your first trade.'),
+  lemonn: poster('lemonn', 'LEMONN', 'LEMONN poster: Pro Intraday Trading Course, MRR Indicator and VIP Trading Club free, total value ₹1,26,999. Open an account via our link, complete KYC and place your first F&O trade.'),
+  ind: poster('ind', 'IND Money', 'INDmoney poster: Pro Intraday Trading Course, MRR Indicator and VIP Trading Club free, total value ₹1,26,999. Open an account via our link, complete KYC and place your first F&O trade.'),
 };
 
 /**
@@ -62,12 +71,12 @@ export const SITE_LOGO: ImageAsset & { srcset: { src: string; h: number }[] } = 
 
 /** Ankit's photograph. Until supplied, a monogram card (“AJ · Photo to be supplied”) is shown. */
 export const FOUNDER_PHOTO: ImageAsset = {
-  // Client-supplied portrait ("Natural low-light portrait.png"), resized to WebP. Used on the About page only —
+  // Client-supplied portrait ("Natural low-light portrait.png"), full resolution, WebP (npm run brand). Used on the About page only —
   // the homepage hero deliberately has no photo (master brief, Part J.4).
   src: '/founder/ankit.webp',
   final: '/founder/ankit.webp',
-  width: 800,
-  height: 1200,
+  width: 1024,
+  height: 1536,
   placeholder: false,
   note: 'Portrait of Ankit Jain, 2:3. Smaller variant: /founder/ankit-480.webp.',
 };

@@ -9,6 +9,8 @@ import { SITE } from '../config/site';
 
 interface Props {
   src?: string | null;
+  srcset?: string;
+  sizes?: string;
   /** True while `src` is a labelled placeholder file, not the client's final artwork. */
   placeholder?: boolean;
   alt: string;
@@ -21,13 +23,13 @@ interface Props {
   class?: string;
   eager?: boolean;
 }
-const { src, placeholder = false, alt, title, partner, tone = 'neutral', ratio = '4/5', size = 'sm', seed = 3, class: cls, eager = false } = Astro.props;
+const { src, srcset, sizes, placeholder = false, alt, title, partner, tone = 'neutral', ratio = '4/5', size = 'sm', seed = 3, class: cls, eager = false } = Astro.props;
 ---
 
 <div class:list={['poster', `poster--${tone}`, `poster--${size}`, cls]} style={`--ratio:${ratio}`}>
   {
     src ? (
-      <img src={src} alt={placeholder ? `${alt} (placeholder — final artwork to be supplied)` : alt} loading={eager ? 'eager' : 'lazy'} decoding="async" data-placeholder={placeholder ? '' : undefined} />
+      <img src={src} srcset={srcset} sizes={srcset ? sizes : undefined} alt={placeholder ? `${alt} (placeholder — final artwork to be supplied)` : alt} loading={eager ? 'eager' : 'lazy'} decoding="async" data-placeholder={placeholder ? '' : undefined} />
     ) : (
       <div class="poster__ph" role="img" aria-label={`${alt} (placeholder)`}>
         <div class="poster__chart" aria-hidden="true">

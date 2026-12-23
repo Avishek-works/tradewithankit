@@ -1,13 +1,15 @@
 ---
 /**
- * Homepage preview: exactly ONE featured offer.
+ * Homepage preview: ONE featured offer, then the other campaigns as a row of their original posters.
  * Priority: live → upcoming → most recent ended → clean empty state.
  * The browser re-checks dates, so an expired offer never keeps a "Live" label.
  */
 import { CAMPAIGNS } from '../../data/campaigns';
 import { LINKS } from '../../config/links';
 import { STATUS_RANK, effectiveStatus } from '../../lib/campaigns';
+import { getPartner } from '../../config/partners';
 import CampaignCard from './CampaignCard.astro';
+import PosterArt from '../PosterArt.astro';
 import Cta from '../Cta.astro';
 import TrendMotif from '../TrendMotif.astro';
 
@@ -16,6 +18,8 @@ const ranked = CAMPAIGNS.filter((c) => c.visible !== false)
   .map((c, i) => ({ c, i, status: effectiveStatus(c, now) }))
   .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.i - b.i);
 const pick = ranked[0]?.c.id;
+const rail = ranked.filter(({ c }) => c.poster.src && c.cta.href.startsWith('/'));
+const inRail = (x: (typeof ranked)[number]) => x.c.id !== pick && x.status !== 'completed';
 ---
 
 <section id="offers" class="section section--tight offers" aria-labelledby="offers-title">
@@ -27,6 +31,17 @@ const pick = ranked[0]?.c.id;
 
     <div data-campaigns data-mode="featured">
       {ranked.map(({ c, status }, i) => <CampaignCard campaign={c} status={status} hidden={c.id !== pick} index={i} />)}
+
+      <ul class="prail" role="list" aria-label="More offers" data-rail hidden={!rail.some(inRail)}>
+        {rail.map((x) => (
+          <li data-rail-for={x.c.id} hidden={!inRail(x)}>
+            <a class="prail__link" href={x.c.cta.href} data-track="campaign_cta_click" data-track-campaign-id={x.c.id} data-track-partner={x.c.partner ?? ''}>
+              <PosterArt src={x.c.poster.src} srcset={x.c.poster.srcset} sizes="(max-width: 899px) 78vw, 290px" ratio="1/1" alt={x.c.poster.alt} title={x.c.title} />
+              <span class="prail__cap"><span>{x.c.partner ? getPartner(x.c.partner)?.name : x.c.title}</span><span aria-hidden="true">→</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
 
       <div class="offers__empty" data-empty hidden={ranked.length > 0}>
         <div class="offers__empty-trend" aria-hidden="true"><TrendMotif /></div>
@@ -49,6 +64,29 @@ const pick = ranked[0]?.c.id;
 
 <style>
   .offers__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+  .prail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .prail[hidden], .prail li[hidden] { display: none; }
+  .prail__link { display: block; overflow: hidden; color: var(--c-ivory); text-decoration: none; background: var(--c-ink-3); border: 1px solid var(--line); border-radius: 14px; transition: border-color 0.25s var(--ease); }
+  .prail__link:focus-visible { outline: 2px solid var(--c-ivory); outline-offset: 2px; }
+  @media (hover: hover) { .prail__link:hover { border-color: var(--c-gold-line); } }
+  .prail__cap { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 0.9rem; font-size: 0.875rem; font-weight: 600; }
+  @media (max-width: 899px) {
+    .prail {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(78vw, 21rem);
+      gap: 0.75rem;
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .prail::-webkit-scrollbar { display: none; }
+    .prail li { scroll-snap-align: start; }
+  }
   .offers__empty {
     position: relative;
     isolation: isolate;

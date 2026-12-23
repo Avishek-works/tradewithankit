@@ -2,9 +2,9 @@
 /**
  * Homepage hero — no photo, no profile card (master brief, Part J.4).
  * Left: the positioning as an editorial headline + the published schedule + two actions.
- * Right: a “session board” drawn from the PUBLISHED schedule (founder.ts): a 24-hour IST rail with
- * the published live window, the trading week, and a countdown to the next scheduled session.
- * It never claims a stream is live — that is only known from YouTube.
+ * Right: the “Upcoming live” board, drawn from the schedule in founder.ts: a 24-hour IST rail with the
+ * live window, the trading week, and a to-the-second countdown to the next session. During the window it
+ * shows a LIVE state (client instruction) — based on the schedule, not on a YouTube check.
  */
 import { FOUNDER } from '../../config/founder';
 import { LINKS } from '../../config/links';
@@ -61,12 +61,12 @@ const ticks = [0, 6, 12, 18, 24];
       style="--d: 180ms"
     >
       <header class="board__head">
-        <p id="board-title" class="board__title mono">Session board</p>
+        <p id="board-title" class="board__title mono">Upcoming live</p>
         <p class="board__tz mono">IST · UTC+5:30</p>
       </header>
 
       <div class="board__status">
-        <p class="board__label mono" data-board-label>Published schedule</p>
+        <p class="board__label mono" data-board-label>Next live</p>
         <p class="board__count mono" data-board-count aria-live="off">{FOUNDER.schedule.short}</p>
         <p class="board__sub" data-board-sub>Live in {FOUNDER.language} during the New York session.</p>
       </div>
@@ -88,19 +88,21 @@ const ticks = [0, 6, 12, 18, 24];
           </li>
         ))}
       </ol>
-
-      <p class="board__foot">Published schedule — check YouTube to see whether a session is live right now.</p>
     </aside>
   </div>
 </section>
 
 <script>
-  /** Session board: countdown to the next window of the PUBLISHED schedule (IST). Not a live-status check. */
+  /** Upcoming live: to-the-second countdown to the next scheduled session (IST), or a LIVE state during one. */
+  import { formatCountdown, scheduleState } from '../../lib/schedule';
+
   const board = document.querySelector<HTMLElement>('[data-board]');
   if (board) {
-    const start = Number(board.dataset.start);
-    const end = Number(board.dataset.end);
-    const days = (board.dataset.days ?? '').split(',').map(Number);
+    const win = {
+      weekdays: (board.dataset.days ?? '').split(',').map(Number),
+      start: Number(board.dataset.start),
+      end: Number(board.dataset.end),
+    };
     const label = board.querySelector<HTMLElement>('[data-board-label]')!;
     const count = board.querySelector<HTMLElement>('[data-board-count]')!;
     const sub = board.querySelector<HTMLElement>('[data-board-sub]')!;
@@ -109,41 +111,32 @@ const ticks = [0, 6, 12, 18, 24];
       const h = Math.floor(m / 60) % 24, mm = m % 60;
       return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${h >= 12 ? 'PM' : 'AM'}`;
     };
-    const fmt = (m: number) => {
-      const h = Math.floor(m / 60), mm = m % 60;
-      return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h ${String(mm).padStart(2, '0')}m` : `${mm}m`;
-    };
-    const ist = () => {
-      const d = new Date(Date.now() + 330 * 60_000);
-      return { dow: d.getUTCDay() || 7, min: d.getUTCHours() * 60 + d.getUTCMinutes() };
-    };
-    const tick = () => {
-      const { dow, min } = ist();
+    const set = (el: HTMLElement, text: string) => { if (el.textContent !== text) el.textContent = text; };
+
+    const render = () => {
+      const s = scheduleState(win);
       now.hidden = false;
-      now.style.left = `${(min / 1440) * 100}%`;
-      board.querySelectorAll<HTMLElement>('[data-dow]').forEach((el) => el.classList.toggle('is-today', Number(el.dataset.dow) === dow));
-      if (days.includes(dow) && min >= start && min < end) {
-        board.dataset.phase = 'window';
-        label.textContent = 'Scheduled session window';
-        count.textContent = `Until ${hm(end)} IST`;
-        sub.textContent = 'The live session is scheduled now. Open YouTube to join or check whether it has started.';
-        return;
-      }
-      // minutes until the next scheduled start
-      for (let i = 0; i < 8; i++) {
-        const d = ((dow - 1 + i) % 7) + 1;
-        if (!days.includes(d)) continue;
-        if (i === 0 && min >= start) continue;
-        const wait = i * 1440 + start - min;
-        board.dataset.phase = 'next';
-        label.textContent = i === 0 ? 'Next session · today' : i === 1 ? 'Next session · tomorrow' : 'Next session';
-        count.textContent = `in ${fmt(wait)}`;
-        sub.textContent = `Starts ${hm(start)} IST — Gold & Crypto, live in Hindi.`;
-        return;
+      now.style.left = `${(s.secondOfDay / 86_400) * 100}%`;
+      board.querySelectorAll<HTMLElement>('[data-dow]').forEach((el) => el.classList.toggle('is-today', Number(el.dataset.dow) === s.dow));
+      board.dataset.phase = s.phase;
+      if (s.phase === 'live') {
+        set(label, 'Live now');
+        set(count, 'LIVE');
+        set(sub, `Today’s session runs until ${hm(win.end)} IST. Join on YouTube.`);
+      } else if (s.phase === 'next') {
+        set(label, s.daysAhead === 0 ? 'Next live · today' : s.daysAhead === 1 ? 'Next live · tomorrow' : 'Next live');
+        set(count, `in ${formatCountdown(s.secondsLeft)}`);
+        set(sub, `Starts ${hm(win.start)} IST — Gold & Crypto, live in Hindi.`);
       }
     };
-    tick();
-    window.setInterval(tick, 30_000);
+    // Re-aligned to the clock on every tick, so seconds never drift or skip.
+    const loop = () => {
+      render();
+      window.setTimeout(loop, 1000 - (Date.now() % 1000) + 5);
+    };
+    loop();
+    // Background tabs throttle timers: catch up the moment the tab is visible again.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   }
 </script>
 
@@ -175,7 +168,7 @@ const ticks = [0, 6, 12, 18, 24];
   .hero__lead { font-size: clamp(0.9375rem, 0.9rem + 0.25vw, 1.0625rem); color: var(--text-3); max-width: 34em; }
   .hero__ctas { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.4rem; }
 
-  /* ── Session board ── */
+  /* ── Upcoming live board ── */
   .board {
     position: relative;
     display: grid;
@@ -193,9 +186,10 @@ const ticks = [0, 6, 12, 18, 24];
   .board__title { color: var(--c-gold-text); font-weight: 600; }
   .board__status { display: grid; gap: 0.2rem; }
   .board__label { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
-  .board__count { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); font-weight: 500; letter-spacing: -0.02em; color: var(--c-ivory); line-height: 1.15; }
-  .board[data-phase='window'] .board__label { color: #4be0a0; }
-  .board[data-phase='window'] .board__label::before { content: '● '; }
+  .board__count { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); font-weight: 500; letter-spacing: -0.02em; color: var(--c-ivory); line-height: 1.15; white-space: nowrap; }
+  .board[data-phase='live'] .board__label,
+  .board[data-phase='live'] .board__count { color: #4be0a0; }
+  .board[data-phase='live'] .board__count::before { content: '● '; font-size: 0.7em; vertical-align: 0.12em; }
   .board__sub { font-size: 0.8125rem; color: var(--text-3); line-height: 1.5; }
 
   .rail { display: grid; gap: 0.35rem; padding-top: 1.1rem; }
@@ -208,7 +202,7 @@ const ticks = [0, 6, 12, 18, 24];
     border: 1px solid var(--c-gold-line);
     border-radius: 3px;
   }
-  .rail__win span { position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%); font-family: var(--f-mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.06em; color: var(--c-gold-text); white-space: nowrap; }
+  .rail__win span { position: absolute; bottom: calc(100% + 7px); right: 0; font-family: var(--f-mono); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.06em; color: var(--c-gold-text); white-space: nowrap; }
   .rail__now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--c-ivory); box-shadow: 0 0 0 3px rgb(16 16 15 / 0.8); }
   .rail__ticks { position: relative; height: 1rem; font-size: 0.6rem; color: var(--text-3); }
   .rail__ticks span { position: absolute; transform: translateX(-50%); }
@@ -219,8 +213,9 @@ const ticks = [0, 6, 12, 18, 24];
   .week__d { display: grid; place-items: center; height: 30px; font-size: 0.66rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); border: 1px solid var(--line); border-radius: 3px; }
   .week__d.is-on { color: var(--c-ivory); border-color: var(--line-2); background: rgb(255 255 255 / 0.03); }
   .week__d.is-today { box-shadow: inset 0 -2px 0 var(--c-gold); }
-  .board__foot { font-size: 0.72rem; line-height: 1.5; color: var(--text-3); padding-top: 0.6rem; border-top: 1px dashed var(--line-2); }
 
+  /* Narrow two-column layout: keep "in 2d 20h 42m 18s" on one line */
+  @media (min-width: 961px) and (max-width: 1160px) { .board__count { font-size: 1.5rem; } }
   @media (max-width: 960px) {
     .hero__inner { grid-template-columns: 1fr; align-items: start; }
     .board { max-width: 560px; width: 100%; }
@@ -231,7 +226,7 @@ const ticks = [0, 6, 12, 18, 24];
     .hero__l2 { padding-left: 0; }
     /* Mobile: compact board — status + week only, so the hero stays short */
     .board { gap: 0.8rem; padding: 0.95rem 1rem; }
-    .rail, .board__foot { display: none; }
+    .rail { display: none; }
   }
   @media (max-width: 359px) {
     .hero__ctas { grid-template-columns: 1fr; }

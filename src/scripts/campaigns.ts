@@ -1,6 +1,7 @@
 /**
  * Re-evaluates campaign status in the browser so LIVE / UPCOMING / ENDED stay correct between builds.
- *  • data-mode="featured" (homepage): show exactly one card — live → upcoming → latest ended → empty state.
+ *  • data-mode="featured" (homepage): show exactly one card — live → upcoming → latest ended → empty state;
+ *    the other current campaigns appear as posters below it.
  *  • data-mode="list" (offers page): move each card into the matching group.
  * Preview the empty state with ?offers=empty.
  */
@@ -48,6 +49,15 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
     // Forced-empty preview shows the empty state; otherwise the best candidate (even if ended) is the "previous" item.
     const show = forceEmpty ? undefined : best;
     cards.forEach((c) => (c.hidden = c !== show));
+    const rail = root.querySelector<HTMLElement>('[data-rail]');
+    if (rail) {
+      const items = Array.from(rail.querySelectorAll<HTMLElement>('[data-rail-for]'));
+      items.forEach((li) => {
+        const card = cards.find((c) => c.dataset.campaignId === li.dataset.railFor);
+        li.hidden = !card || card === show || statuses.get(card) === 'completed';
+      });
+      rail.hidden = items.every((li) => li.hidden);
+    }
     const empty = root.querySelector<HTMLElement>('[data-empty]');
     if (empty) empty.hidden = Boolean(show);
   } else {

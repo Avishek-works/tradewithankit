@@ -1,7 +1,7 @@
 ---
 /**
- * Site header: logo · navigation (brand dropdowns) · live IST clock · “Avail offers”.
- * Mobile: logo, clock, “Avail offers” and a hamburger drawer. Same structure as MBL.
+ * Site header: logo · navigation (brand dropdowns) · live IST clock · “LIVE” → the YouTube channel.
+ * Mobile: logo, clock, “LIVE” and a hamburger drawer. Same structure as MBL.
  */
 import { AVAIL_OFFERS_HREF, NAV, SITE } from '../config/site';
 import { LINKS, whatsappHref } from '../config/links';
@@ -17,7 +17,7 @@ const isActive = (item: (typeof NAV)[number]) =>
   item.href === path || (item.match ?? []).some((m) => path === m || path.startsWith(`${m}/`));
 const idOf = (item: (typeof NAV)[number]) => item.href.replace('/#', '');
 const isHome = path === '/';
-// On the homepage “Avail offers” scrolls to the Gold & Crypto brands; elsewhere it navigates there.
+// Drawer: on the homepage “Avail offers” scrolls to the Gold & Crypto brands; elsewhere it navigates there.
 const offersHref = isHome ? AVAIL_OFFERS_HREF.slice(1) : AVAIL_OFFERS_HREF;
 const offersTarget = AVAIL_OFFERS_HREF.split('#')[1];
 const homeLabel = `${SITE.name} — home`;
@@ -80,15 +80,9 @@ const homeLabel = `${SITE.name} — home`;
         <span class="clock__label"><span class="clock__dot" aria-hidden="true"></span>Live IST</span>
         <time class="clock__time num-tab" data-clock-time>--:-- --</time>
       </div>
-      <a
-        class="btn btn--gold btn--sm hcta"
-        href={offersHref}
-        data-scroll-to={isHome ? offersTarget : undefined}
-        data-track="avail_offers_click"
-        data-track-location="header"
-      >
-        <span>Avail offers</span>
-      </a>
+      <Cta href={LINKS.youtube} variant="gold" size="sm" class="hcta" icon={null} pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'header' }}>
+        <span class="hcta__in"><span class="hcta__dot" aria-hidden="true"></span>LIVE<span class="sr-only"> on YouTube</span></span>
+      </Cta>
       <button class="menu-btn" type="button" aria-controls="site-drawer" aria-expanded="false" data-drawer-open>
         <Icon name="menu" size={24} />
         <span class="sr-only">Open menu</span>
@@ -250,7 +244,14 @@ const homeLabel = `${SITE.name} — home`;
   .clock__dot { width: 5px; height: 5px; border-radius: 50%; background: var(--c-gold); }
   .clock__time { font-size: 0.9rem; font-weight: 600; color: var(--c-ivory); min-width: 5.4em; text-align: right; }
 
-  .hcta { min-height: 38px; padding: 0 0.95rem; font-size: 0.8125rem; letter-spacing: 0.02em; }
+  .header-actions :global(.hcta) { min-height: 38px; padding: 0 1.15rem; font-size: 0.875rem; font-weight: 800; letter-spacing: 0.1em; }
+  .hcta__in { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .hcta__dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #b3141b; }
+  .hcta__dot::after { content: ''; position: absolute; inset: -4px; border: 1.5px solid #b3141b; border-radius: 50%; opacity: 0; animation: hcta-pulse 2.2s var(--ease) infinite; }
+  @keyframes hcta-pulse {
+    0% { transform: scale(0.5); opacity: 0.9; }
+    80%, 100% { transform: scale(1.35); opacity: 0; }
+  }
 
   .menu-btn { display: none; place-items: center; width: 44px; height: 44px; margin-right: -0.5rem; background: none; border: 0; color: var(--c-ivory); cursor: pointer; }
 
@@ -262,7 +263,7 @@ const homeLabel = `${SITE.name} — home`;
   @media (max-width: 460px) {
     .header-inner { gap: 0.5rem; }
     .header-actions { gap: 0.35rem; }
-    .hcta { min-height: 36px; padding: 0 0.7rem; font-size: 0.78rem; }
+    .header-actions :global(.hcta) { min-height: 36px; padding: 0 0.85rem; font-size: 0.8125rem; }
     .clock__time { font-size: 0.82rem; min-width: 0; }
   }
   @media (max-width: 374px) {
@@ -319,6 +320,7 @@ const homeLabel = `${SITE.name} — home`;
   .drawer__actions { display: grid; gap: 0.6rem; margin-top: auto; padding-top: 1.25rem; }
 
   @media (prefers-reduced-motion: reduce) {
+    .hcta__dot::after { animation: none; }
     .dmenu, .menu:not([hidden]) { transition: none; animation: none; }
   }
 </style>

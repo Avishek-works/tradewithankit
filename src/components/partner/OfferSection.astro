@@ -21,6 +21,8 @@ const wide = p.offer.poster.ratio === '16/9';
     <div class="offer__poster">
       <PosterArt
         src={p.offer.poster.src}
+        srcset={p.offer.poster.srcset}
+        sizes="(max-width: 460px) 92vw, (max-width: 899px) 420px, 530px"
         placeholder={p.offer.poster.placeholder}
         alt={p.offer.poster.alt}
         title="Campaign poster"

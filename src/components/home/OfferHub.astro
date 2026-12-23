@@ -230,7 +230,7 @@ const panels = [
     transition: color 0.2s, background 0.25s;
   }
   .hub__seg-btn::before { content: ''; position: absolute; inset: -4px 0; } /* 44px touch target */
-  .hub__seg-btn[aria-pressed='true'] { color: var(--cta-fg); background: var(--cta-grad); }
+  .hub__seg-btn[aria-pressed='true'] { color: var(--cta-fg); background: var(--cta-fill); }
   @media (hover: hover) {
     .hub__seg-btn[aria-pressed='false']:hover { color: var(--c-ivory); background: rgb(255 255 255 / 0.05); }
   }
@@ -325,18 +325,18 @@ const panels = [
 
   /* Indian Markets entry — only after the Gold & Crypto cards, inside the mobile carousel */
   .oc--switch {
-    --tone: #ff9419;
+    --tone: var(--cta-gold);
     display: none;
     justify-content: center;
     align-items: flex-start;
     background:
-      radial-gradient(90% 60% at 100% 0%, rgb(255 148 25 / 0.12), transparent 70%),
+      radial-gradient(90% 60% at 100% 0%, rgb(224 172 36 / 0.12), transparent 70%),
       var(--c-ink-2);
     border-style: dashed;
-    border-color: rgb(255 148 25 / 0.45);
+    border-color: rgb(224 172 36 / 0.45);
   }
-  .oc__switch-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #ffb35a; background: rgb(255 148 25 / 0.1); border: 1px solid rgb(255 148 25 / 0.35); }
-  .oc__switch-kicker { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: #ffb35a; }
+  .oc__switch-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #edc45a; background: rgb(224 172 36 / 0.1); border: 1px solid rgb(224 172 36 / 0.35); }
+  .oc__switch-kicker { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: #edc45a; }
   .oc__switch-title { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; color: var(--c-ivory); text-wrap: balance; }
   .oc__switch-sub { font-size: 0.72rem; letter-spacing: 0.06em; color: var(--text-3); }
 
@@ -353,24 +353,24 @@ const panels = [
     text-align: left;
     background:
       linear-gradient(var(--c-ink-2), var(--c-ink-2)) padding-box,
-      var(--cta-grad) border-box;
+      linear-gradient(var(--cta-gold), var(--cta-gold)) border-box;
     border: 1.5px solid transparent;
     border-radius: 999px;
     cursor: pointer;
-    box-shadow: 0 12px 34px -20px rgb(255 136 26 / 0.7);
+    box-shadow: 0 12px 34px -20px rgb(224 172 36 / 0.7);
     transition: box-shadow 0.25s var(--ease), transform 0.2s var(--ease), background 0.25s var(--ease);
   }
   .hub__toggle-text { display: grid; gap: 0.1rem; }
   .hub__toggle-title { font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
   .hub__toggle-sub { font-size: 0.7rem; letter-spacing: 0.06em; color: var(--text-3); }
-  .hub__toggle :global(svg) { flex: none; color: #ffad4d; transition: transform 0.25s var(--ease); }
+  .hub__toggle :global(svg) { flex: none; color: #edc45a; transition: transform 0.25s var(--ease); }
   @media (hover: hover) {
     .hub__toggle:hover {
       background:
-        linear-gradient(rgb(255 148 25 / 0.08), rgb(255 148 25 / 0.08)) padding-box,
+        linear-gradient(rgb(224 172 36 / 0.08), rgb(224 172 36 / 0.08)) padding-box,
         linear-gradient(var(--c-ink-2), var(--c-ink-2)) padding-box,
-        var(--cta-grad) border-box;
-      box-shadow: 0 14px 38px -16px rgb(255 136 26 / 0.85);
+        linear-gradient(var(--cta-gold), var(--cta-gold)) border-box;
+      box-shadow: 0 14px 38px -16px rgb(224 172 36 / 0.85);
     }
     .hub__toggle:hover :global(.i-arrow-right) { transform: translateX(4px); }
   }
@@ -411,7 +411,7 @@ const panels = [
     :global(.js) .hub__track[data-ready] .oc:not(.is-focus) { opacity: 0.5; filter: blur(2.5px) saturate(0.7); transform: scale(0.96); }
     .hub__dots { display: flex; justify-content: center; gap: 6px; margin-top: 0.4rem; }
     .hub__dots :global(span) { width: 6px; height: 6px; border-radius: 999px; background: var(--line-2); transition: width 0.25s var(--ease), background 0.25s; }
-    .hub__dots :global(span.is-on) { width: 18px; background: #ff9f2a; }
+    .hub__dots :global(span.is-on) { width: 18px; background: var(--cta-gold); }
     .hub__foot { justify-items: stretch; }
     .hub__toggle { display: none; }
     .hub__note { text-align: left; }

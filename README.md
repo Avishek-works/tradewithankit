@@ -47,7 +47,7 @@ Everything visitors read comes from `src/config/`, so content changes rarely nee
 
 After changing names, brands or colours, regenerate the social-share images and icons with `npm run og`.
 
-**Placeholders.** Campaign posters are served from labelled placeholder files in `public/posters/*-poster-placeholder.svg`. Each file has the right pixel size and says "PLACEHOLDER". To swap one, drop the final file at the path listed in `assets.ts`, set `src` and `placeholder: false`. Regenerate the placeholder files with `npm run placeholders`.
+**Posters.** The five official campaign posters (1:1) are in `public/posters/`, made from the originals in `brand-source/` by `npm run brand`. To replace one, overwrite `brand-source/poster-<brand>.png`, run `npm run brand` and update its `alt` text in `assets.ts`. `npm run placeholders` still generates labelled placeholder files for a new site.
 
 ## Integrations
 
