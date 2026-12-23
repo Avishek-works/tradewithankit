@@ -30,8 +30,8 @@ const pick = ranked[0]?.c.id;
 
       <div class="offers__empty" data-empty hidden={ranked.length > 0}>
         <div class="offers__empty-trend" aria-hidden="true"><TrendMotif /></div>
-        <h3 class="display-xs">No live offers right now</h3>
-        <p class="body">New offers and giveaways are coming soon. Join Telegram to hear first.</p>
+        <h3 class="display-xs">No giveaways running right now</h3>
+        <p class="body">The platform offers above are available any time. New giveaways are announced on Telegram first.</p>
         <div class="offers__empty-cta">
           <Cta href={LINKS.telegram} variant="primary" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'offers_empty' }}>
             Join free Telegram

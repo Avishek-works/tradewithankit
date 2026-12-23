@@ -24,6 +24,8 @@ export interface FieldDef {
   hint?: string;
   options?: { value: string; label: string }[];
   maxLength?: number;
+  /** Minimum length after trimming (validated on both sides). */
+  minLength?: number;
   span?: 'full' | 'half';
   /** Client-only helper: renders a "same as …" checkbox that copies another field. */
   copyFrom?: { field: string; label: string };
@@ -47,7 +49,7 @@ export const FORMS: Record<FormId, FormDef> = {
     fields: [
       { name: 'name', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, span: 'half' },
       { name: 'email', label: 'Email', type: 'email', required: true, rule: 'email', autocomplete: 'email', inputmode: 'email', maxLength: 254, span: 'half' },
-      { name: 'mobile', label: 'Mobile number', type: 'tel', rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'tel', placeholder: '10-digit mobile', hint: 'Optional — for a faster reply on WhatsApp.', maxLength: 16, span: 'half' },
+      { name: 'mobile', label: 'Mobile number', type: 'tel', rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'numeric', placeholder: '10-digit mobile number', hint: 'Optional — for a faster reply on WhatsApp. 10 digits, no +91.', maxLength: 10, span: 'half' },
       {
         name: 'topic',
         label: 'What is it about?',
@@ -63,7 +65,7 @@ export const FORMS: Record<FormId, FormDef> = {
           { value: 'other', label: 'Something else' },
         ],
       },
-      { name: 'message', label: 'Message', type: 'textarea', required: true, rule: 'message', maxLength: 2000, span: 'full' },
+      { name: 'message', label: 'Message', type: 'textarea', required: true, rule: 'message', minLength: 10, maxLength: 2000, span: 'full' },
       { name: 'consent', label: `I agree to ${SITE.name} contacting me about this enquiry and have read the Privacy Policy.`, type: 'checkbox', required: true, span: 'full' },
     ],
     success: {
@@ -78,16 +80,16 @@ export const FORMS: Record<FormId, FormDef> = {
     submitLabel: 'Submit request',
     fields: [
       { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, hint: 'As per your IND Money account.', span: 'full' },
-      { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'tel', placeholder: '10-digit mobile', maxLength: 16, span: 'half' },
+      { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'numeric', placeholder: '10-digit mobile number', maxLength: 10, span: 'half' },
       {
         name: 'registeredMobile',
         label: 'Registered mobile (IND Money)',
         type: 'tel',
         required: true,
         rule: 'indianMobile',
-        inputmode: 'tel',
-        placeholder: '10-digit mobile',
-        maxLength: 16,
+        inputmode: 'numeric',
+        placeholder: '10-digit mobile number',
+        maxLength: 10,
         span: 'half',
         copyFrom: { field: 'mobile', label: 'Same as above' },
       },
@@ -108,16 +110,16 @@ export const FORMS: Record<FormId, FormDef> = {
     submitLabel: 'Submit request',
     fields: [
       { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, hint: 'As per your COINSWITCH account (KYC).', span: 'full' },
-      { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'tel', placeholder: '10-digit mobile', maxLength: 16, span: 'half' },
+      { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'numeric', placeholder: '10-digit mobile number', maxLength: 10, span: 'half' },
       {
         name: 'registeredMobile',
         label: 'Registered mobile (COINSWITCH)',
         type: 'tel',
         required: true,
         rule: 'indianMobile',
-        inputmode: 'tel',
-        placeholder: '10-digit mobile',
-        maxLength: 16,
+        inputmode: 'numeric',
+        placeholder: '10-digit mobile number',
+        maxLength: 10,
         span: 'half',
         copyFrom: { field: 'mobile', label: 'Same as above' },
       },
@@ -136,7 +138,7 @@ export const FORMS: Record<FormId, FormDef> = {
     submitLabel: 'Submit claim',
     fields: [
       { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, span: 'full' },
-      { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'tel', placeholder: '10-digit mobile', maxLength: 16, span: 'half' },
+      { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'numeric', placeholder: '10-digit mobile number', maxLength: 10, span: 'half' },
       { name: 'email', label: 'Email', type: 'email', required: true, rule: 'email', autocomplete: 'email', inputmode: 'email', maxLength: 254, span: 'half' },
       { name: 'accountId', label: 'SHARK EXCHANGE account ID / UID', type: 'text', required: true, rule: 'accountId', maxLength: 40, hint: 'Shown in your exchange profile. This is an identifier — not a password.', span: 'full' },
       { name: 'txRef', label: 'Transaction / order reference', type: 'text', rule: 'txRef', maxLength: 100, hint: 'Optional — speeds up verification.', span: 'full' },
@@ -152,6 +154,7 @@ export const FORMS: Record<FormId, FormDef> = {
 
 /* ───────────────────────── validation ───────────────────────── */
 
+/** Server-side normalisation of a stored/sheet mobile value (may carry +91 / 0 / spaces). Form input itself must be exactly 10 digits. */
 export function normaliseIndianMobile(v: string): string {
   let d = v.replace(/\D/g, '');
   if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
@@ -167,23 +170,39 @@ function looksLikeSeedPhrase(v: string): boolean {
 
 const SECRET_WARNING = 'Please don’t share recovery phrases, passwords or OTPs. We only need your account identifiers.';
 
+/** Collapses runs of whitespace (incl. tabs/newlines) to one space and trims. Messages keep their line breaks. */
+export function cleanValue(v: string, multiline = false): string {
+  const s = v.replace(/\u0000/g, '');
+  return multiline ? s.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() : s.replace(/\s+/g, ' ').trim();
+}
+
+/** Mobile numbers: exactly 10 digits, digits only (no +91, spaces, letters or symbols). */
+export const MOBILE_RE = /^[6-9]\d{9}$/;
+
 function checkRule(rule: Rule | undefined, value: string): string | null {
   switch (rule) {
     case 'name':
-      return /^[\p{L}][\p{L}\p{M}' .-]{1,79}$/u.test(value) ? null : 'Please enter your full name (letters only).';
+      if (value.length < 2) return 'Name must be at least 2 characters.';
+      return /^[\p{L}][\p{L}\p{M}' .-]{1,79}$/u.test(value) ? null : 'Use letters only (spaces, dots, hyphens and apostrophes are fine).';
     case 'indianMobile':
-      return /^[6-9]\d{9}$/.test(normaliseIndianMobile(value)) ? null : 'Enter a valid 10-digit Indian mobile number.';
+      if (/\D/.test(value)) return 'Use numbers only — no letters, spaces, +91 or symbols.';
+      if (value.length !== 10) return `Mobile number must be exactly 10 digits (you entered ${value.length}).`;
+      return MOBILE_RE.test(value) ? null : 'Enter a valid Indian mobile number (starts with 6, 7, 8 or 9).';
     case 'email':
-      return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? null : 'Enter a valid email address.';
+      return value.length <= 254 && /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/.test(value) && !value.includes('..')
+        ? null
+        : 'Enter a valid email address, e.g. name@example.com.';
     case 'accountId':
       if (looksLikeSeedPhrase(value)) return SECRET_WARNING;
-      return /^[A-Za-z0-9._\-/]{3,40}$/.test(value) ? null : 'Use 3–40 letters, numbers, dots, dashes or slashes.';
+      if (/\s/.test(value)) return 'User ID can’t contain spaces.';
+      if (value.length < 3) return 'User ID must be at least 3 characters.';
+      return /^[A-Za-z0-9][A-Za-z0-9._\-/]{2,39}$/.test(value) ? null : 'Use 3–40 letters or numbers (dots, dashes, underscores and slashes allowed).';
     case 'txRef':
       if (looksLikeSeedPhrase(value)) return SECRET_WARNING;
       return /^[A-Za-z0-9._:\-/#]{4,100}$/.test(value) ? null : 'Use 4–100 letters, numbers and - _ . : / #.';
     case 'message':
       if (looksLikeSeedPhrase(value)) return SECRET_WARNING;
-      return value.length >= 10 ? null : 'Please write at least a sentence (10+ characters).';
+      return null;
     default:
       return null;
   }
@@ -208,14 +227,24 @@ export function validateForm(id: FormId, raw: Record<string, unknown>): Validati
       values[f.name] = checked;
       continue;
     }
-    const v = typeof input === 'string' ? input.trim() : '';
+    if (input !== undefined && input !== null && typeof input !== 'string') {
+      errors[f.name] = 'Invalid value.';
+      values[f.name] = '';
+      continue;
+    }
+    const v = cleanValue(typeof input === 'string' ? input : '', f.type === 'textarea');
     if (!v) {
       if (f.required) errors[f.name] = `${f.type === 'select' ? 'Please choose' : 'Please enter'} ${f.label.toLowerCase()}.`;
       values[f.name] = '';
       continue;
     }
-    if (f.maxLength && v.length > f.maxLength) {
-      errors[f.name] = `Keep this under ${f.maxLength} characters.`;
+    // Mobile numbers get their specific message (digits only / exactly 10) from checkRule.
+    if (f.maxLength && v.length > f.maxLength && f.rule !== 'indianMobile') {
+      errors[f.name] = `Keep this to ${f.maxLength} characters or fewer (now ${v.length}).`;
+      continue;
+    }
+    if (f.minLength && v.length < f.minLength) {
+      errors[f.name] = `Please write at least ${f.minLength} characters.`;
       continue;
     }
     if (f.type === 'select' && f.options && !f.options.some((o) => o.value === v)) {
@@ -224,11 +253,11 @@ export function validateForm(id: FormId, raw: Record<string, unknown>): Validati
     }
     const err = checkRule(f.rule, v);
     if (err) errors[f.name] = err;
-    values[f.name] = f.rule === 'indianMobile' ? normaliseIndianMobile(v) : v;
+    values[f.name] = v;
   }
   return { ok: Object.keys(errors).length === 0, errors, values };
 }
 
 export function isFormId(v: unknown): v is FormId {
-  return typeof v === 'string' && v in FORMS;
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(FORMS, v);
 }

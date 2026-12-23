@@ -16,6 +16,14 @@ if (root) {
   const sub = q('[data-video-sub]');
   const watchLabel = q('[data-watch-label]');
 
+  /** Inside the PUBLISHED schedule window (IST)? Mirrors the hero session board. */
+  const inWindow = () => {
+    const days = (root.dataset.days ?? '').split(',').map(Number);
+    const d = new Date(Date.now() + 330 * 60_000);
+    const min = d.getUTCHours() * 60 + d.getUTCMinutes();
+    return days.includes(d.getUTCDay() || 7) && min >= Number(root.dataset.start) && min < Number(root.dataset.end);
+  };
+
   const show = (id: string, kind: 'live' | 'recorded', label: string) => {
     fallback.hidden = true;
     playBtn.hidden = false;
@@ -52,9 +60,12 @@ if (root) {
       } else if (d.latest) {
         show(d.latest.id, 'recorded', d.latest.title);
         title.textContent = `Latest: ${d.latest.title}`;
-        sub.textContent = d.liveChecked
-          ? 'No live session right now. Watch the latest video, or check back during the published schedule.'
-          : `Watch the latest video. ${sub.dataset.schedule ?? ''}`.trim();
+        // Same wording as the hero's session board: inside the published window we never say "no session".
+        sub.textContent = !d.liveChecked
+          ? `Watch the latest video. ${sub.dataset.schedule ?? ''}`.trim()
+          : inWindow()
+            ? 'Today’s session is scheduled now but hasn’t started on YouTube yet. It will appear here as soon as it goes live.'
+            : `Not live right now. Watch the latest video — ${sub.dataset.schedule ?? ''}`.trim();
         watchLabel.textContent = 'Watch on YouTube';
       }
     })

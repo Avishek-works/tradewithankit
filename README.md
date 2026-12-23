@@ -64,7 +64,7 @@ After changing names, brands or colours, regenerate the social-share images and 
   - INDmoney's claim flow is unchanged.
 - **ELEFIN claims** go through the Telegram bot in `links.ts` (`telegramClaims`), and the site does not collect them.
 - **Market ticker**: see [MARKET-DATA.md](MARKET-DATA.md).
-- **Live Now / YouTube**: the channel and its public ID are set in `links.ts`. The latest video comes from YouTube's public RSS feed, with no key needed. The section always shows the *published* schedule (Mon–Fri, 7–10 PM IST). It says "Live now" only when `YOUTUBE_API_KEY` is set and the YouTube API confirms a broadcast.
+- **Live Now / YouTube**: the channel and its public ID are set in `links.ts`. The latest video comes from YouTube's public RSS feed, with no key needed. The section always shows the *published* schedule (Mon–Fri, 8:00–10:30 PM IST). It says "Live now" only when `YOUTUBE_API_KEY` is set and the YouTube API confirms a broadcast.
 - **Analytics**: GA4 loads only when `PUBLIC_GA4_ID` is set and the visitor consents.
 
 ## Production checklist (environment variables)

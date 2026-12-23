@@ -20,7 +20,15 @@ const handle = channel ? channel.replace(/^https?:\/\/(www\.)?youtube\.com\//, '
 const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedule.time}.`;
 ---
 
-<section id="live" class="onair" aria-labelledby="onair-title" data-onair>
+<section
+  id="live"
+  class="onair"
+  aria-labelledby="onair-title"
+  data-onair
+  data-start={FOUNDER.schedule.window.start}
+  data-end={FOUNDER.schedule.window.end}
+  data-days={FOUNDER.schedule.window.weekdays.join(',')}
+>
   <div class="container">
     <header class="onair__head">
       <p class="sec-index"><b>02</b> Live trading</p>
@@ -58,7 +66,7 @@ const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedu
       <div class="onair__side" data-reveal style="--d: 120ms">
         <dl class="slot">
           <div><dt class="mono">Days</dt><dd>{FOUNDER.schedule.days}</dd></div>
-          <div><dt class="mono">Time</dt><dd class="slot__time mono">7 PM – 10 PM <span>IST</span></dd></div>
+          <div><dt class="mono">Time</dt><dd class="slot__time mono">{FOUNDER.schedule.time.replace(/ IST$/, '')} <span>IST</span></dd></div>
           <div><dt class="mono">Markets</dt><dd>Gold (XAUUSD) · Bitcoin · Crypto</dd></div>
           <div><dt class="mono">Language</dt><dd>{FOUNDER.language} · New York session</dd></div>
         </dl>

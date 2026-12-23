@@ -9,7 +9,7 @@
  *   • endDate in the past                        → hidden from live list
  * Status is re-checked in the visitor's browser, so a campaign that ends
  * overnight disappears without a rebuild. When nothing is live, the homepage
- * automatically shows the "No live giveaways at the moment" state.
+ * automatically shows the "No giveaways running right now" state (platform offers stay available).
  *
  * Dates: ISO 8601 with the IST offset, e.g. "2027-01-15T23:59:59+05:30".
  * Posters: put files in /public/images/campaigns/ (1080×1350 recommended).

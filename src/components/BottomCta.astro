@@ -1,6 +1,6 @@
 ---
 /**
- * Fixed bottom call-to-action, on every page: a slim, full-width muted-gold bar (approved MBL pattern).
+ * Fixed bottom call-to-action, on every page: a slim, full-width bar in the warm primary-CTA gradient.
  *  • Home: scrolls to the Gold & Crypto brands.  • Brand pages: that brand's account action.
  *  • Offers page: the active offer.              • Everything else: back to the Gold & Crypto brands.
  */
@@ -64,7 +64,8 @@ if (cta.track) {
     inset: auto 0 0 0;
     z-index: 85;
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--c-gold);
+    background: var(--cta-grad);
+    box-shadow: 0 -10px 30px -18px rgb(255 136 26 / 0.55);
     transition: transform 0.3s var(--ease), opacity 0.3s;
   }
   :global(body.is-typing) .bottom-cta { transform: translateY(110%); opacity: 0; pointer-events: none; }
@@ -83,13 +84,14 @@ if (cta.track) {
     letter-spacing: 0.06em;
     text-transform: uppercase;
     text-decoration: none;
-    color: #171717;
+    color: var(--cta-fg);
     background: none;
     border: 0;
     cursor: pointer;
     transition: background-color 0.2s;
   }
-  .bottom-cta__btn:hover { background: rgb(0 0 0 / 0.07); }
-  .bottom-cta__btn:focus-visible { outline: 2px solid #171717; outline-offset: -4px; }
+  @media (hover: hover) { .bottom-cta__btn:hover { background: rgb(255 255 255 / 0.12); } }
+  .bottom-cta__btn:active { background: rgb(120 60 0 / 0.14); }
+  .bottom-cta__btn:focus-visible { outline: 2px solid var(--cta-fg); outline-offset: -4px; }
   .bottom-cta__btn :global(svg) { width: 15px; height: 15px; }
 </style>

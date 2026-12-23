@@ -49,8 +49,8 @@ const firstLive = items.find((x) => x.status === 'live');
             </div>
             {g.status === 'live' && (
               <div class="oempty" data-group-empty hidden={list.length > 0}>
-                <h3 class="display-xs">No live offers right now</h3>
-                <p class="body">New offers and giveaways are coming soon. Join Telegram to hear first.</p>
+                <h3 class="display-xs">No limited-time campaigns right now</h3>
+                <p class="body">Platform offers stay available on each brand page. New giveaways are announced on Telegram first.</p>
                 <div class="oempty__cta">
                   <Cta href={LINKS.telegram} variant="primary" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'offers_page_empty' }}>
                     Join free Telegram

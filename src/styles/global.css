@@ -314,9 +314,43 @@ input, select, textarea { font: inherit; }
 .btn:active { transform: translateY(1px); }
 .btn[disabled], .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 
-/* Level 1 — primary: red, for in-page actions (brief). Muted gold = the fixed bottom bar + the header CTA. */
-.btn--primary, .btn--red { --btn-bg: var(--c-red); --btn-fg: #fff; --btn-bd: var(--c-red); }
-.btn--primary:hover, .btn--red:hover { --btn-bg: var(--c-red-fill-hover); --btn-bd: var(--c-red-fill-hover); }
+/* Level 1 — primary: warm saffron gradient (bright orange → Indian saffron → rich gold).
+   Dark text on the gradient keeps contrast ≥ 7:1. Used for every important primary CTA. */
+:root {
+  --cta-grad: linear-gradient(100deg, #ff7a1a 0%, #ff9419 28%, #f7b52c 62%, #d9a63c 100%);
+  --cta-grad-hover: linear-gradient(100deg, #ff8a2b 0%, #ffa42a 28%, #fcc240 62%, #e2b24a 100%);
+  --cta-fg: #1c1206;
+  --cta-glow: 0 10px 28px -12px rgb(255 136 26 / 0.65);
+}
+.btn--primary, .btn--gold {
+  --btn-fg: var(--cta-fg);
+  --btn-bd: transparent;
+  background: var(--cta-grad);
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.18);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 -1px 0 rgb(120 60 0 / 0.25), 0 6px 18px -12px rgb(255 136 26 / 0.5);
+  transition: box-shadow 0.25s var(--ease), filter 0.25s var(--ease), transform 0.15s var(--ease);
+}
+.btn--primary::before, .btn--gold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--cta-grad-hover);
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+  pointer-events: none;
+}
+.btn--primary > *, .btn--gold > * { position: relative; }
+@media (hover: hover) {
+  .btn--primary:hover, .btn--gold:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(120 60 0 / 0.25), var(--cta-glow); }
+  .btn--primary:hover::before, .btn--gold:hover::before { opacity: 1; }
+}
+.btn--primary:active, .btn--gold:active { filter: brightness(0.94) saturate(1.05); box-shadow: inset 0 2px 6px rgb(120 60 0 / 0.35); }
+.btn--primary:focus-visible, .btn--gold:focus-visible { outline: 2px solid var(--c-ivory); outline-offset: 3px; }
+.btn--primary[disabled], .btn--gold[disabled] { filter: saturate(0.6); box-shadow: none; }
+.btn--red { --btn-bg: var(--c-red); --btn-fg: #fff; --btn-bd: var(--c-red); }
+.btn--red:hover { --btn-bg: var(--c-red-fill-hover); --btn-bd: var(--c-red-fill-hover); }
 /* Level 2 — secondary: restrained neutral outline */
 .btn--ghost { --btn-bg: var(--c-ink-3); --btn-fg: var(--c-ivory); --btn-bd: var(--line-2); font-weight: 500; }
 .btn--ghost:hover { --btn-bg: var(--c-ink-4); --btn-bd: #5a5a5a; }
@@ -325,9 +359,6 @@ input, select, textarea { font: inherit; }
 .btn--green:hover { --btn-bg: var(--c-green-hover); --btn-bd: var(--c-green-hover); }
 .btn--ivory { --btn-bg: var(--c-ivory); --btn-fg: var(--c-ink); --btn-bd: var(--c-ivory); }
 .btn--ivory:hover { --btn-bg: #fff; --btn-bd: #fff; }
-/* Gold: header “Avail offers” only (the fixed bar is the other gold CTA) */
-.btn--gold { --btn-bg: var(--c-gold); --btn-fg: #141414; --btn-bd: var(--c-gold); }
-.btn--gold:hover { --btn-bg: var(--c-gold-hover); --btn-bd: var(--c-gold-hover); }
 .btn--ink { --btn-bg: var(--c-ink-3); --btn-fg: var(--c-ivory); --btn-bd: var(--line-2); font-weight: 500; }
 .btn--ink:hover { --btn-bg: var(--c-ink-4); }
 .btn--sm { min-height: 44px; padding: 0 1rem; font-size: 0.8125rem; gap: 0.4rem; }

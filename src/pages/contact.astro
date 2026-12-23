@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { LINKS, whatsappHref } from '../config/links';
 import { EDU_DISCLAIMER } from '../config/legal';
 import { SITE, SUPPORT_HOURS } from '../config/site';
+import { FOUNDER } from '../config/founder';
 import { breadcrumbLd, faqLd } from '../lib/seo';
 import { plain } from '../lib/text';
 import Form from '../components/Form.astro';
@@ -65,7 +66,7 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
             <div class="way__text">
               <p class="label">Live</p>
               <h2 class="way__name">YouTube</h2>
-              <p>Live sessions, Mon–Fri · 7–10 PM IST (published schedule).</p>
+              <p>Live sessions, {FOUNDER.schedule.short} (published schedule).</p>
             </div>
             <Cta href={LINKS.youtube} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'contact_page' }}>Watch</Cta>
           </li>

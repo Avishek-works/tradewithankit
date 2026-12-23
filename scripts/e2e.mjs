@@ -3,7 +3,8 @@
  * server-confirmed success, storage, error states, homepage structure (Gold & Crypto first),
  * navigation, brand-page flows and links, About page, offers page.
  * Run against a live dev server (file storage driver) started in verification DEMO mode:
- *   VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo npm run dev   then   node scripts/e2e.mjs [baseUrl]
+ *   VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo SUBMIT_LIMIT_PER_HOUR=500 npm run dev   then   node scripts/e2e.mjs [baseUrl]
+ *   (the suite makes ~25 real submissions; the default 20/hour per-IP limit would block reruns)
  */
 import { chromium } from 'playwright-core';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -37,9 +38,28 @@ for (const t of [
   const invalid = await form.locator('[aria-invalid="true"]').count();
   check(`${t.slug}: empty submit shows field errors`, invalid >= 3, `(${invalid})`);
   check(`${t.slug}: no success on invalid`, !(await page.locator('[data-success-modal][open]').count()));
-  await form.locator('[name=mobile]').fill('12345');
-  await form.locator('[name=mobile]').blur();
-  check(`${t.slug}: invalid mobile message`, /10-digit/.test((await form.locator('[data-error-for=mobile]').textContent()) ?? ''));
+  const mob = form.locator('[name=mobile]');
+  const mobErr = async () => ((await form.locator('[data-error-for=mobile]').textContent()) ?? '').trim();
+  await mob.fill('12345');
+  await mob.blur();
+  check(`${t.slug}: short mobile → "exactly 10 digits"`, /exactly 10 digits/.test(await mobErr()), await mobErr());
+  check(`${t.slug}: mobile maxlength=10, numeric keypad`, (await mob.getAttribute('maxlength')) === '10' && (await mob.getAttribute('inputmode')) === 'numeric');
+  await mob.fill('');
+  await mob.pressSequentially('98a7b6-5');
+  check(`${t.slug}: typed letters/symbols refused`, (await mob.inputValue()) === '98765', await mob.inputValue());
+  await mob.press('x');
+  check(`${t.slug}: refused key shows inline "numbers only" message`, (await mob.inputValue()) === '98765' && /only numbers/i.test(await mobErr()), `${await mob.inputValue()} · ${await mobErr()}`);
+  await mob.fill('');
+  await mob.evaluate((el) => { const dt = new DataTransfer(); dt.setData('text/plain', '+91 98765 43210'); el.focus(); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+  check(`${t.slug}: pasted +91 / spaces cleaned to 10 digits`, (await mob.inputValue()) === '9876543210' && /only numbers/i.test(await mobErr()), await mob.inputValue());
+  await mob.fill('98765432109');
+  check(`${t.slug}: never more than 10 digits`, (await mob.inputValue()).length === 10, await mob.inputValue());
+  await mob.fill('1234567890');
+  await mob.blur();
+  check(`${t.slug}: invalid Indian mobile prefix rejected`, /starts with 6, 7, 8 or 9/.test(await mobErr()), await mobErr());
+  await form.locator('[name=fullName]').fill('   Test    Trader  ');
+  await form.locator('[name=fullName]').blur();
+  check(`${t.slug}: whitespace trimmed on blur`, (await form.locator('[name=fullName]').inputValue()) === 'Test Trader');
   await t.fill(form);
   let posts = 0; page.on('request', (r) => r.url().endsWith('/api/submit') && posts++);
   await pace();
@@ -204,6 +224,29 @@ for (const t of [
   check('API: rejects submission without valid token', r1.status() === 400, `(${r1.status()})`);
   const r2 = await ctx.request.post(`${base}/api/submit`, { data: { formId: 'contact', values: {} }, headers: { origin: 'https://evil.example' } });
   check('API: rejects cross-origin POST', r2.status() === 403, `(${r2.status()})`);
+  // Server-side validation is authoritative: bypass the browser entirely.
+  const tok = async () => { const t = (await (await ctx.request.get(`${base}/api/form-token`)).json()).token; await new Promise((r) => setTimeout(r, 2700)); return t; };
+  const post = async (formId, values, extra = {}) => { await pace(); return ctx.request.post(`${base}/api/submit`, { data: { formId, values, token: await tok(), ...extra }, headers: { origin: base } }); };
+  const bad = await post('coinswitch-claim', { fullName: ' ', mobile: '98765abcde', registeredMobile: '987654321', accountId: 'has space', consent: false });
+  const be = (await bad.json()).errors ?? {};
+  check('API: invalid payload → 422 with per-field errors', bad.status() === 422 && be.fullName && /numbers only/.test(be.mobile ?? '') && /exactly 10 digits/.test(be.registeredMobile ?? '') && /spaces/.test(be.accountId ?? '') && be.consent, JSON.stringify(be));
+  const bad2 = await post('ind-claim', { fullName: 'Test Trader', mobile: '+919876543210', registeredMobile: '98765432101', consent: true });
+  const be2 = (await bad2.json()).errors ?? {};
+  check('API: +91 prefix / 11 digits rejected server-side', bad2.status() === 422 && be2.mobile && be2.registeredMobile, JSON.stringify(be2));
+  const bad3 = await post('contact', { name: 'Test User', email: 'not-an-email@', topic: 'offers', message: 'short', consent: true });
+  const be3 = (await bad3.json()).errors ?? {};
+  check('API: bad email + too-short message rejected', bad3.status() === 422 && be3.email && /at least 10/.test(be3.message ?? ''), JSON.stringify(be3));
+  const bad4 = await post('contact', { name: 'Test User', email: 'a@example.com', topic: 'offers', message: 'x'.repeat(2001), consent: true });
+  check('API: message over 2000 characters rejected', bad4.status() === 422 && /2000/.test((await bad4.json()).errors?.message ?? ''));
+  const bad5 = await post('constructor', {});
+  check('API: unknown form id rejected', bad5.status() === 400, String(bad5.status()));
+  const okVals = { fullName: '  Test   Trader ', mobile: '9812345670', registeredMobile: '9812345670', accountId: `IND-${Date.now().toString(36)}`, consent: true };
+  const ok1 = await post('ind-claim', okVals, { idempotencyKey: `k-${Date.now()}-a` });
+  const j1 = await ok1.json();
+  check('API: valid claim stored with trimmed values', ok1.status() === 200 && stored('ind-claim', j1.reference)?.values?.fullName === 'Test Trader', JSON.stringify(j1));
+  const ok2 = await post('ind-claim', okVals, { idempotencyKey: `k-${Date.now()}-b` });
+  const j2 = await ok2.json();
+  check('API: identical resubmission → same reference, no second record', j2.reference === j1.reference && j2.duplicate === true, `${j1.reference} / ${j2.reference}`);
   await ctx.close();
 }
 
@@ -229,31 +272,71 @@ for (const [path, formId, fill] of [
   await page.close();
 }
 
-/* 5. Homepage structure & navigation (mobile) */
+/* 5. Homepage structure & navigation (mobile, touch) */
 {
-  const page = await newPage({ viewport: { width: 393, height: 852 } });
+  const page = await newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-  const order = await page.evaluate(() => ['gold-crypto', 'live', 'indian-markets', 'offers', 'channels'].map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? -1));
-  check('Home: section order Gold&Crypto → Live → Indian → Offers → Channels', order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), order.join(','));
+  const order = await page.evaluate(() => ['gold-crypto', 'live', 'offers', 'contact'].map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? -1));
+  check('Home: section order Offers → Live → Giveaways → Contact', order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), order.join(','));
+  check('Home: "Follow & join" section removed (socials stay in the footer)', (await page.locator('#channels').count()) === 0 && !/Follow & join/i.test(await page.locator('main').innerText()) && (await page.locator('footer .footer-social a').count()) >= 3);
+  check('Home: no separate Indian-markets section further down', (await page.locator('section#indian-markets').count()) === 0 && (await page.locator('#gold-crypto #indian-markets').count()) === 1);
   const gcTop = await page.evaluate(() => document.getElementById('gold-crypto').getBoundingClientRect().top);
   check('Home: Gold & Crypto starts within the first mobile screen', gcTop < 852, String(Math.round(gcTop)));
-  const gc = await page.locator('#gold-crypto .oc__btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  const gc = await page.locator('#gold-crypto-offers a.oc__btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   check('Home: Gold & Crypto = ELEFIN, SHARK EXCHANGE, COINSWITCH', gc.join() === '/partners/elefin,/partners/shark-exchange,/partners/coinswitch', gc.join());
-  check('Home: every Gold & Crypto card shows "Avail offer" without hover', (await page.locator('#gold-crypto .oc__btn:visible').count()) === 3);
-  const im = await page.locator('#indian-markets a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  check('Home: Indian Markets = LEMONN, IND Money (compact)', im.join() === '/partners/lemonn,/partners/ind', im.join());
-  const sizes = await page.evaluate(() => [document.querySelector('#gold-crypto .oc').offsetHeight, document.querySelector('#indian-markets .im__row').offsetHeight]);
-  check('Home: Indian Markets less prominent than Gold & Crypto', sizes[1] < sizes[0] / 2, sizes.join(' vs '));
+  check('Home: Gold & Crypto shown first, Indian markets hidden until chosen', (await page.locator('#gold-crypto-offers').isVisible()) && (await page.locator('#indian-markets').isHidden()));
+  check('Home: every Gold & Crypto card has its CTA on screen without hover', (await page.locator('#gold-crypto-offers a.oc__btn').count()) === 3);
+  // Mobile carousel: horizontal track, identical cards, real touch swipe.
+  const track = page.locator('#gold-crypto-offers [data-track-list]');
+  const tr = await track.evaluate((t) => ({ ox: getComputedStyle(t).overflowX, snap: getComputedStyle(t).scrollSnapType, sw: t.scrollWidth, cw: t.clientWidth }));
+  check('Mobile offers: horizontal swipe carousel (scroll-snap), not a vertical stack', tr.ox === 'auto' && /x/.test(tr.snap) && tr.sw > tr.cw * 2, JSON.stringify(tr));
+  const dims = await page.locator('#gold-crypto-offers [data-slide]').evaluateAll((els) => els.map((e) => `${e.offsetWidth}x${e.offsetHeight}`));
+  check('Mobile offers: all cards identical size (incl. Indian-markets entry)', dims.length === 4 && new Set(dims).size === 1, dims.join(' '));
+  const clipped = await page.locator('#gold-crypto .oc__benefit, #gold-crypto .oc__r, #gold-crypto .oc__btn').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1 || e.getBoundingClientRect().bottom > e.closest('.oc').getBoundingClientRect().bottom + 0.5).map((e) => e.textContent.trim().slice(0, 30)));
+  check('Mobile offers: no card text clipped or overflowing', clipped.length === 0, clipped.join(' | '));
+  const cdp = await page.context().newCDPSession(page);
+  await track.scrollIntoViewIfNeeded();
+  const box = await track.boundingBox();
+  const swipe = async () => {
+    const y = Math.round(box.y + box.height / 2), x0 = Math.round(box.width * 0.85);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
+    for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 22, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(700);
+  };
+  await swipe();
+  const sl1 = await track.evaluate((t) => t.scrollLeft);
+  check('Mobile offers: one touch swipe = one card (snap)', sl1 > 200 && sl1 < box.width, String(sl1));
+  await swipe();
+  await swipe();
+  const sl = await track.evaluate((t) => t.scrollLeft);
+  check('Mobile offers: touch swipes reach the end of the carousel', sl >= (await track.evaluate((t) => t.scrollWidth - t.clientWidth)) - 2, String(sl));
+  const dotOn = await page.locator('#gold-crypto-offers [data-dots] span').evaluateAll((els) => els.findIndex((e) => e.classList.contains('is-on')));
+  check('Mobile offers: position dots follow the swipe', dotOn === 3, String(dotOn));
+  const endBtn = page.locator('#gold-crypto-offers [data-switch-slide] button');
+  check('Mobile offers: Indian Markets entry at the end of the carousel', (await endBtn.isVisible()) && /Looking for Indian market offers\?/.test(await page.locator('#gold-crypto-offers [data-switch-slide]').innerText()));
+  await endBtn.click();
+  await page.waitForTimeout(500);
+  const imHref = await page.locator('#indian-markets a.oc__btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  check('Mobile offers: entry reveals LEMONN + IND Money cards', (await page.locator('#indian-markets').isVisible()) && (await page.locator('#gold-crypto-offers').isHidden()) && imHref.join() === '/partners/lemonn,/partners/ind', imHref.join());
+  const imDims = await page.locator('#indian-markets [data-slide]').evaluateAll((els) => els.map((e) => `${e.offsetWidth}x${e.offsetHeight}`));
+  check('Mobile offers: Indian cards use the same card format/size', imDims.length === 3 && new Set([...imDims, dims[0]]).size === 1, imDims.join(' '));
+  check('Mobile offers: segmented control reflects the category', (await page.locator('.hub__seg [data-hub-set="in"]').getAttribute('aria-pressed')) === 'true');
+  await page.locator('.hub__seg [data-hub-set="gc"]').click();
+  await page.waitForTimeout(400);
+  check('Mobile offers: switch back to Gold & Crypto', (await page.locator('#gold-crypto-offers').isVisible()) && (await page.locator('#indian-markets').isHidden()));
+  await page.evaluate(() => scrollTo(0, 0));
   check('Home: exactly one featured offer', (await page.locator('#offers [data-campaign]:not([hidden])').count()) === 1);
   const tagText = ((await page.locator('#live [data-state-tag]').textContent()) ?? '').trim();
   check('Home: Live Now never claims “live” without the API (shows schedule or latest video)', !/live now/i.test(tagText) && (await page.locator('#live iframe').count()) === 0, tagText);
-  check('Home: published schedule shown (Monday to Friday, 7 PM – 10 PM IST)', /Monday to Friday/.test(await page.locator('#live').innerText()) && /7 PM – 10 PM/.test(await page.locator('#live').innerText()) && /Monday to Friday,\s*7 PM – 10 PM IST/.test(await page.locator('.hero').innerText()));
+  check('Home: published schedule shown (Monday to Friday, 8:00 PM – 10:30 PM IST)', /Monday to Friday/.test(await page.locator('#live').innerText()) && /8:00 PM – 10:30 PM/.test(await page.locator('#live').innerText()) && /Monday to Friday,\s*8:00 PM – 10:30 PM IST/.test(await page.locator('.hero').innerText()) && /LIVE · 8:00–10:30 PM/.test(await page.locator('.hero .rail').innerText()));
+  check('Home: no old 7 PM – 10 PM schedule anywhere', !/\b7 PM – 10 PM|\b7–10 PM|\b7:00 PM/.test(await page.locator('body').innerText()) && !/\b7 PM|7–10 PM/.test((await page.locator('meta[name=description]').getAttribute('content')) ?? ''));
   check('Home: hero has no photo, avatar or initials (Part J.4)', (await page.locator('.hero img').count()) === 0 && !/\bAJ\b/.test(await page.locator('.hero').innerText()));
   check('Home: hero CTAs Explore Offers + Watch Live', (await page.locator('.hero a', { hasText: 'Explore Offers' }).count()) === 1 && (await page.locator('.hero a', { hasText: 'Watch Live' }).count()) === 1);
-  const cards = await page.locator('#gold-crypto .oc').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--tone').trim()));
+  const cards = await page.locator('#gold-crypto-offers .oc:not(.oc--switch)').evaluateAll((els) => els.map((e) => getComputedStyle(e).getPropertyValue('--tone').trim()));
   check('Home: offer cards visually distinct (own accent each)', new Set(cards).size === 3, cards.join());
-  check('Home: each offer card has category, benefit, requirements, CTA', (await page.locator('#gold-crypto .oc .oc__cat').count()) === 3 && (await page.locator('#gold-crypto .oc .oc__benefit').count()) === 3 && (await page.locator('#gold-crypto .oc .oc__req li').count()) === 9);
+  check('Home: each offer card has category, benefit, requirements, CTA', (await page.locator('#gold-crypto-offers .oc .oc__cat').count()) === 3 && (await page.locator('#gold-crypto-offers .oc .oc__benefit').count()) === 3 && (await page.locator('#gold-crypto-offers .oc .oc__req li').count()) === 9);
   check('Home: live section has Watch on YouTube + Join Telegram', (await page.locator('#live a', { hasText: /Watch on YouTube|Watch live/i }).count()) >= 1 && (await page.locator('#live a', { hasText: 'Join Telegram' }).count()) === 1);
   check('Home: hero positioning', /Gold & Crypto Live Trading in Hindi/.test((await page.locator('h1').innerText()).replace(/\s+/g, ' ')) && /Understand the market\. Follow the levels\. Learn the reasoning\./.test(await page.locator('.hero').innerText()));
   const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
@@ -261,7 +344,7 @@ for (const [path, formId, fill] of [
     check(`Home: ${label} link configured`, hrefs.some((h) => h?.startsWith(url)));
   check('Footer: SEBI / educational disclaimer visible', /not a SEBI-registered investment adviser/.test(await page.locator('footer').innerText()));
   check('Home: community heading + Telegram link', /Trade together\. Grow together\./.test(await page.locator('.community h2').innerText()) && /t\.me\//.test((await page.locator('.community .btn').getAttribute('href')) ?? ''));
-  check('Home: support hours shown', /Monday – Friday, 9 AM – 9 PM IST/.test(await page.locator('#channels').innerText()));
+  check('Home: support hours shown', /Monday – Friday, 9 AM – 9 PM IST/.test(await page.locator('#contact').innerText()));
   check('Home: no floating WhatsApp button', (await page.locator('.wa-fab, [data-wa-fab]').count()) === 0);
   check('Home: no demo/sample prices', !/demo/i.test(await page.locator('[data-ticker]').innerText()));
   await page.waitForTimeout(2500);
@@ -278,7 +361,9 @@ for (const [path, formId, fill] of [
   const clock = ((await page.locator('[data-clock-time]').textContent()) ?? '').trim();
   check('Header: live IST clock', /^\d\d:\d\d [AP]M$/.test(clock), clock);
   const bar = page.locator('[data-bottom-cta-link]');
-  check('Bottom bar: "Avail offers", muted gold', /avail offers/i.test((await bar.textContent()) ?? '') && (await page.locator('[data-bottom-cta]').evaluate((e) => getComputedStyle(e).backgroundColor)) === 'rgb(203, 180, 119)');
+  check('Bottom bar: "Avail offers", warm saffron gradient', /avail offers/i.test((await bar.textContent()) ?? '') && /linear-gradient/.test(await page.locator('[data-bottom-cta]').evaluate((e) => getComputedStyle(e).backgroundImage)));
+  const ctaBg = await page.locator('#gold-crypto-offers a.oc__btn').first().evaluate((e) => getComputedStyle(e).backgroundImage);
+  check('Primary CTAs: orange → saffron → gold gradient', /linear-gradient\(100deg, rgb\(255, 122, 26\).*rgb\(247, 181, 44\).*rgb\(217, 166, 60\)/.test(ctaBg), ctaBg.slice(0, 90));
   await bar.click();
   await page.waitForTimeout(500);
   check('Bottom bar: scrolls to Gold & Crypto', Math.abs(await page.evaluate(() => document.getElementById('gold-crypto').getBoundingClientRect().top)) < 120);
@@ -299,6 +384,47 @@ for (const [path, formId, fill] of [
   check('Home: no page errors', errs.length === 0, errs.join(';'));
   await page.goto(`${base}/?offers=empty`, { waitUntil: 'networkidle' });
   check('Home: offers empty state', (await page.locator('#offers [data-empty]').isVisible()) && (await page.locator('#offers [data-campaign]:not([hidden])').count()) === 0);
+  check('Home: empty giveaway state does not contradict the always-available offers', /No giveaways running right now/.test(await page.locator('#offers [data-empty]').innerText()) && !/No live offers/i.test(await page.locator('main').innerText()));
+  await page.close();
+}
+
+/* 5b. Desktop offers: equal cards + "Looking for Indian market offers?" switch; deep links */
+for (const w of [1440, 1024]) {
+  const page = await newPage({ viewport: { width: w, height: 900 } });
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  const d = await page.locator('#gold-crypto-offers .oc:not(.oc--switch)').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.top)}`; }));
+  check(`Desktop ${w}: three Gold & Crypto cards, identical size, one row`, d.length === 3 && new Set(d).size === 1, d.join(' '));
+  const logos = await page.locator('#gold-crypto-offers .oc__brand').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top - e.closest('.oc').getBoundingClientRect().top)));
+  const btns = await page.locator('#gold-crypto-offers a.oc__btn').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  check(`Desktop ${w}: logo + CTA positions aligned across cards`, new Set(logos).size === 1 && new Set(btns).size === 1, `${logos} / ${btns}`);
+  check(`Desktop ${w}: carousel-only controls hidden`, (await page.locator('.hub__seg').isHidden()) && (await page.locator('#gold-crypto-offers [data-switch-slide]').isHidden()));
+  const toggle = page.locator('#gold-crypto-offers .hub__toggle');
+  check(`Desktop ${w}: prominent "Looking for Indian market offers?" button`, (await toggle.isVisible()) && /Looking for Indian market offers\?/.test(await toggle.innerText()));
+  await toggle.click();
+  await page.waitForTimeout(600);
+  const id = await page.locator('#indian-markets .oc:not(.oc--switch)').evaluateAll((els) => els.map((e) => `${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
+  check(`Desktop ${w}: reveals LEMONN + IND Money in the same card size`, (await page.locator('#indian-markets').isVisible()) && id.length === 2 && id.every((x) => x === d[0].split('@')[0]), id.join(' '));
+  await page.locator('#indian-markets .hub__toggle').click();
+  await page.waitForTimeout(500);
+  check(`Desktop ${w}: back to Gold & Crypto`, (await page.locator('#gold-crypto-offers').isVisible()) && (await page.locator('#indian-markets').isHidden()));
+  check(`Desktop ${w}: no page errors`, errs.length === 0, errs.join(';'));
+  await page.close();
+}
+{
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${base}/#indian-markets`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  check('Deep link /#indian-markets opens the Indian category', (await page.locator('#indian-markets').isVisible()) && (await page.locator('#gold-crypto-offers').isHidden()));
+  const top = await page.evaluate(() => document.getElementById('gold-crypto').getBoundingClientRect().top);
+  check('Deep link /#indian-markets scrolls to the offers', Math.abs(top) < 140, String(Math.round(top)));
+  await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
+  await page.goto(`${base}/#indian-markets`, { waitUntil: 'networkidle' }); // = the nav "Indian Markets" href
+  await page.waitForTimeout(500);
+  check('Nav "Indian Markets" from another page lands on the Indian category', await page.locator('#indian-markets').isVisible());
+  await page.locator('.site-header .hcta').click();
+  await page.waitForTimeout(600);
+  check('Header "Avail offers" switches back to Gold & Crypto', await page.locator('#gold-crypto-offers').isVisible());
   await page.close();
 }
 
@@ -375,7 +501,7 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   check('About: real photo shown', /\/founder\/ankit(-480)?\.webp/.test((await page.locator('.ab__photo img').evaluate((i) => i.currentSrc || i.src)) ?? ''));
   check('About: journey timeline (3 chapters)', (await page.locator('.tl__item').count()) === 3);
   const about = ((await page.locator('main').textContent()) ?? '').replace(/\s+/g, ' ');
-  const VERBATIM = ['Trader & Entrepreneur', 'From Indian markets to Gold & Crypto, my approach to trading has always been simple – patience, discipline and risk management.', 'On Trade with Ankit, I trade live in Hindi and share what I see on the charts, why I take a trade and when I choose to stay out.', 'Never force a trade. Wait for your setup.', 'Gold (XAUUSD) · Bitcoin (BTC) · Cryptocurrency', 'US economic events – CPI, NFP and Federal Reserve announcements', 'How gold and crypto react to these events', 'Trading psychology', 'Join Me Live', '7 PM – 10 PM IST.', 'Gold & Crypto Live Trading in Hindi.', 'Srujan Gaurkar and I built Investographer, home to India’s biggest trading podcast, with over 1 million subscribers on YouTube.', 'We took trading education live, sharing our analysis and trading decisions in the Indian stock market in real time.', 'I bring the same approach to global markets, trading Gold & Crypto live in Hindi during the New York session.', 'Let’s Trade & Learn Together.', 'Stay connected beyond the live sessions. Join my free Telegram community for market updates, analysis and trading insights.'];
+  const VERBATIM = ['Trader & Entrepreneur', 'From Indian markets to Gold & Crypto, my approach to trading has always been simple – patience, discipline and risk management.', 'On Trade with Ankit, I trade live in Hindi and share what I see on the charts, why I take a trade and when I choose to stay out.', 'Never force a trade. Wait for your setup.', 'Gold (XAUUSD) · Bitcoin (BTC) · Cryptocurrency', 'US economic events – CPI, NFP and Federal Reserve announcements', 'How gold and crypto react to these events', 'Trading psychology', 'Join Me Live', '8:00 PM – 10:30 PM IST.', 'Gold & Crypto Live Trading in Hindi.', 'Srujan Gaurkar and I built Investographer, home to India’s biggest trading podcast, with over 1 million subscribers on YouTube.', 'We took trading education live, sharing our analysis and trading decisions in the Indian stock market in real time.', 'I bring the same approach to global markets, trading Gold & Crypto live in Hindi during the New York session.', 'Let’s Trade & Learn Together.', 'Stay connected beyond the live sessions. Join my free Telegram community for market updates, analysis and trading insights.'];
   const missing = VERBATIM.filter((t) => !about.includes(t));
   check('About: approved copy present verbatim', missing.length === 0, missing.join(' | '));
   check('About: no invented credentials (years / win rate / awards)', !/\d+\+? years|win rate|award|certified/i.test(about), '');

@@ -1,16 +1,15 @@
 ---
 /**
- * Homepage — compact and conversion-focused. Order (master brief):
- * market strip · hero (no photo) · 01 Gold & Crypto offers · 02 live trading (prominent) ·
- * Indian markets (secondary) · one offer/giveaway · community · channels + contact · footer.
+ * Homepage — compact and conversion-focused. Order:
+ * market strip · hero (no photo) · 01 offers (Gold & Crypto first, Indian markets via category switch) ·
+ * 02 live trading · one offer/giveaway · community · contact · footer (socials, legal).
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../config/site';
 import { FOUNDER } from '../config/founder';
 import Ticker from '../components/Ticker.astro';
 import Hero from '../components/home/Hero.astro';
-import GoldCrypto from '../components/home/GoldCrypto.astro';
-import IndianMarkets from '../components/home/IndianMarkets.astro';
+import OfferHub from '../components/home/OfferHub.astro';
 import OnAir from '../components/home/OnAir.astro';
 import OffersPreview from '../components/home/OffersPreview.astro';
 import CommunityBanner from '../components/CommunityBanner.astro';
@@ -25,9 +24,8 @@ import ChannelsContact from '../components/home/ChannelsContact.astro';
 >
   <div class="top-ticker"><Ticker /></div>
   <Hero />
-  <GoldCrypto />
+  <OfferHub />
   <OnAir />
-  <IndianMarkets />
   <OffersPreview />
   <CommunityBanner location="home_community" />
   <ChannelsContact />

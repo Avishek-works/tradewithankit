@@ -3,7 +3,7 @@
  * Homepage hero — no photo, no profile card (master brief, Part J.4).
  * Left: the positioning as an editorial headline + the published schedule + two actions.
  * Right: a “session board” drawn from the PUBLISHED schedule (founder.ts): a 24-hour IST rail with
- * the 7–10 PM window, the trading week, and a countdown to the next scheduled session.
+ * the published live window, the trading week, and a countdown to the next scheduled session.
  * It never claims a stream is live — that is only known from YouTube.
  */
 import { FOUNDER } from '../../config/founder';
@@ -35,7 +35,7 @@ const ticks = [0, 6, 12, 18, 24];
 
       <p class="hero__when mono" data-reveal style="--d: 120ms">
         <Icon name="clock" size={16} />
-        <span><span class="hero__days">{FOUNDER.schedule.days}</span><span class="hero__sep" aria-hidden="true">,</span> <strong>7 PM – 10 PM IST</strong></span>
+        <span><span class="hero__days">{FOUNDER.schedule.days}</span><span class="hero__sep" aria-hidden="true">,</span> <strong>{FOUNDER.schedule.time}</strong></span>
       </p>
       <p class="hero__lead" data-reveal style="--d: 160ms">Understand the market. Follow the levels. Learn the reasoning.</p>
 
@@ -73,7 +73,7 @@ const ticks = [0, 6, 12, 18, 24];
 
       <div class="rail" aria-hidden="true">
         <div class="rail__track">
-          <span class="rail__win" style={`left:${pct(w.start)};width:${pct(w.end - w.start)}`}><span>LIVE · 7–10 PM</span></span>
+          <span class="rail__win" style={`left:${pct(w.start)};width:${pct(w.end - w.start)}`}><span>LIVE · {FOUNDER.schedule.windowLabel}</span></span>
           <span class="rail__now" data-board-now hidden></span>
         </div>
         <div class="rail__ticks mono">

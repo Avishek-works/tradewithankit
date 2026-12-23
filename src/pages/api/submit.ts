@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { createHash } from 'node:crypto';
 import { FORMS, isFormId, validateForm } from '../../lib/forms/definitions';
 import {
   hashIp,
@@ -11,6 +12,7 @@ import {
   verifyTurnstile,
 } from '../../lib/forms/server';
 import { SITE } from '../../config/site';
+import { env } from '../../lib/env';
 import { verifyBySubmission, type VerifyResult } from '../../lib/verification/coinswitch';
 
 /** COINSWITCH only: automated campaign verification after the request is safely stored. */
@@ -42,7 +44,10 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   }
 
   const ip = clientAddress || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  if (rateLimited(`submit:${ip}`)) {
+  // Per-IP limits (defaults 5/min, 20/hour). Overridable for load tests / QA runs; never set to 0.
+  const perMin = Math.max(1, Number(env('SUBMIT_LIMIT_PER_MINUTE', '5')) || 5);
+  const perHour = Math.max(1, Number(env('SUBMIT_LIMIT_PER_HOUR', '20')) || 20);
+  if (rateLimited(`submit:${ip}`, [{ max: perMin, windowMs: 60_000 }, { max: perHour, windowMs: 3_600_000 }])) {
     return json(429, { ok: false, error: 'rate_limited', message: 'Too many attempts. Please wait a minute and try again.' });
   }
 
@@ -81,8 +86,13 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
 
   const ipHash = hashIp(ip);
   const key = typeof idempotencyKey === 'string' && /^[\w-]{8,64}$/.test(idempotencyKey) ? `${formId}:${idempotencyKey}` : null;
-  if (key) {
-    const ref = previousSubmission(key);
+  // Same identical details from the same visitor (another tab, a double tap that got past the
+  // client lock, a resend after a lost response) → the original reference, never a second record.
+  const contentKey = `${formId}:content:${createHash('sha256')
+    .update(`${ipHash}|${JSON.stringify(Object.entries(result.values).sort(([a], [b]) => a.localeCompare(b)))}`)
+    .digest('hex')}`;
+  for (const k of [key, contentKey]) {
+    const ref = k ? previousSubmission(k) : null;
     if (ref) return json(200, { ok: true, reference: ref, duplicate: true, verification: await verification(formId, result.values, ipHash, ref) });
   }
 
@@ -107,6 +117,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   }
 
   if (key) rememberSubmission(key, reference);
+  rememberSubmission(contentKey, reference);
   return json(200, { ok: true, reference, verification: await verification(formId, result.values, ipHash, reference) });
 };
 

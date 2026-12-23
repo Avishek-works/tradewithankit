@@ -62,15 +62,23 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undef
                 ))}
               </select>
             ) : f.type === 'textarea' ? (
-              <textarea
-                class="input"
-                id={uid(f.name)}
-                name={f.name}
-                required={f.required}
-                maxlength={f.maxLength}
-                rows="5"
-                aria-describedby={[f.hint && `${uid(f.name)}-hint`, `${uid(f.name)}-err`].filter(Boolean).join(' ')}
-              />
+              <>
+                <textarea
+                  class="input"
+                  id={uid(f.name)}
+                  name={f.name}
+                  required={f.required}
+                  minlength={f.minLength}
+                  maxlength={f.maxLength}
+                  rows="5"
+                  aria-describedby={[f.hint && `${uid(f.name)}-hint`, `${uid(f.name)}-count`, `${uid(f.name)}-err`].filter(Boolean).join(' ')}
+                />
+                {f.maxLength && (
+                  <p class="field__count mono" id={`${uid(f.name)}-count`} data-count-for={f.name} aria-live="off">
+                    0 / {f.maxLength}
+                  </p>
+                )}
+              </>
             ) : (
               <input
                 class="input"
@@ -82,6 +90,8 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undef
                 inputmode={f.inputmode}
                 placeholder={f.placeholder}
                 maxlength={f.maxLength}
+                minlength={f.minLength}
+                pattern={f.rule === 'indianMobile' ? '[0-9]{10}' : undefined}
                 spellcheck={f.type === 'text' && f.rule === 'name' ? 'false' : undefined}
                 aria-describedby={[f.hint && `${uid(f.name)}-hint`, `${uid(f.name)}-err`].filter(Boolean).join(' ')}
               />
@@ -143,6 +153,9 @@ const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undef
   .copy input { width: 20px; height: 20px; accent-color: var(--c-muted); margin: 0; }
   .field__hint :global(.tbc::before) { font-size: 0.5rem; }
   .check :global(a) { color: inherit; }
+  .field__count { justify-self: end; font-size: 0.72rem; color: var(--text-3); }
+  .field__count[data-state='near'] { color: var(--c-gold-text); }
+  .field__count[data-state='over'] { color: var(--error); }
   .form__status {
     padding: 0.85rem 1rem;
     font-size: 0.9rem;

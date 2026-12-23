@@ -68,10 +68,12 @@ export const FOUNDER = {
    */
   schedule: {
     days: 'Monday to Friday',
-    time: '7 PM – 10 PM IST',
-    short: 'Mon–Fri · 7–10 PM IST',
+    time: '8:00 PM – 10:30 PM IST',
+    short: 'Mon–Fri · 8:00–10:30 PM IST',
+    /** Short window label for compact UI (no time zone). */
+    windowLabel: '8:00–10:30 PM',
     /** Machine-readable copy of the same published schedule (IST): ISO weekdays 1–7, minutes after midnight. */
-    window: { weekdays: [1, 2, 3, 4, 5], start: 19 * 60, end: 22 * 60 },
+    window: { weekdays: [1, 2, 3, 4, 5], start: 20 * 60, end: 22 * 60 + 30 },
   },
   /** Channel-description disclaimer, written in the third person for the website. */
   disclaimer:
@@ -101,7 +103,7 @@ export const FOUNDER = {
     philosophyLabel: 'My Philosophy',
     philosophy: 'Never force a trade. Wait for your setup.',
     marketsLine: 'Gold (XAUUSD) · Bitcoin (BTC) · Cryptocurrency',
-    live: { heading: 'Join Me Live', days: 'Monday to Friday.', time: '7 PM – 10 PM IST.', line: 'Gold & Crypto Live Trading in Hindi.' },
+    live: { heading: 'Join Me Live', days: 'Monday to Friday.', time: '8:00 PM – 10:30 PM IST.', line: 'Gold & Crypto Live Trading in Hindi.' },
     community: {
       kicker: 'The Community',
       heading: 'Let’s Trade & Learn Together.',

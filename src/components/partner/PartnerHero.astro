@@ -14,7 +14,11 @@ interface Props {
 }
 const { partner: p } = Astro.props;
 const open = resolveAction(p, { kind: 'account', label: p.hero.ctaLabel }, 'hero');
-const live = CAMPAIGNS.some((c) => c.partner === p.slug && c.visible !== false && effectiveStatus(c) === 'live');
+// The brand's campaigns; the "Live offer" tag is re-checked in the browser with the same rules as the
+// homepage/offers page, so a campaign that ends after a build never stays "live" here.
+const mine = CAMPAIGNS.filter((c) => c.partner === p.slug && c.visible !== false);
+const live = mine.some((c) => effectiveStatus(c) === 'live');
+const windows = JSON.stringify(mine.map((c) => ({ status: c.status, startDate: c.startDate, endDate: c.endDate })));
 ---
 
 <section class="phero" aria-labelledby="phero-title">
@@ -28,7 +32,7 @@ const live = CAMPAIGNS.some((c) => c.partner === p.slug && c.visible !== false &
           <span class="phero__name">{p.name}</span>
           <span class="phero__cat">{p.hero.eyebrow} · {SITE.name}</span>
         </div>
-        {live && <span class="tag tag--live"><span class="dot" aria-hidden="true" />Live offer</span>}
+        {mine.length > 0 && <span class="tag tag--live" data-live-offer={windows} hidden={!live}><span class="dot" aria-hidden="true" />Live offer</span>}
       </div>
       <h1 id="phero-title" class="display-l phero__title" set:html={rich(p.hero.headline)} />
       <p class="lead">{p.hero.sub}</p>
@@ -40,6 +44,14 @@ const live = CAMPAIGNS.some((c) => c.partner === p.slug && c.visible !== false &
     </div>
   </div>
 </section>
+
+<script>
+  import { effectiveStatus, type StatusInput } from '../../lib/campaigns';
+  document.querySelectorAll<HTMLElement>('[data-live-offer]').forEach((tag) => {
+    const list = JSON.parse(tag.dataset.liveOffer ?? '[]') as StatusInput[];
+    tag.hidden = !list.some((c) => effectiveStatus(c) === 'live');
+  });
+</script>
 
 <style>
   .phero {
