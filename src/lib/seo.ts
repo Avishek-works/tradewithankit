@@ -14,7 +14,7 @@ export function organizationLd(site: URL | undefined) {
     name: SITE.name,
     alternateName: SITE.shortName,
     url: absolute('/', site),
-    logo: absolute('/favicon.svg', site),
+    logo: absolute('/icon-512.png', site),
     sameAs: confirmedSocials().map((s) => s.href),
     founder: { '@type': 'Person', name: FOUNDER.name },
   };

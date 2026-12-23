@@ -295,11 +295,20 @@ for (const [path, formId, fill] of [
   check('Mobile offers: all cards identical size (incl. Indian-markets entry)', dims.length === 4 && new Set(dims).size === 1, dims.join(' '));
   const clipped = await page.locator('#gold-crypto .oc__benefit, #gold-crypto .oc__r, #gold-crypto .oc__btn').evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1 || e.getBoundingClientRect().bottom > e.closest('.oc').getBoundingClientRect().bottom + 0.5).map((e) => e.textContent.trim().slice(0, 30)));
   check('Mobile offers: no card text clipped or overflowing', clipped.length === 0, clipped.join(' | '));
+  // Focus blur: card in focus sharp, the others blurred + dimmed (from scroll position, no taps).
+  const fx = (sel) => page.locator(`${sel} [data-slide]`).evaluateAll((els) => els.map((e) => { const cs = getComputedStyle(e); return { focus: e.classList.contains('is-focus'), blur: /blur/.test(cs.filter), op: Number(cs.opacity) }; }));
+  const sharpOnly = (list, k) => list.every((c, n) => (n === k ? c.focus && !c.blur && c.op === 1 : !c.focus && c.blur && c.op < 1));
+  let f0 = await fx('#gold-crypto-offers');
+  check('Mobile focus: first card sharp, others blurred + dimmed', sharpOnly(f0, 0), JSON.stringify(f0));
+  const peek = await track.evaluate((t) => { const s = t.querySelectorAll(':scope > [data-slide]')[1].getBoundingClientRect(); return Math.round(innerWidth - s.left); });
+  check('Mobile focus: part of the next card stays visible', peek >= 24 && peek < 120, `${peek}px`);
   const cdp = await page.context().newCDPSession(page);
   await track.scrollIntoViewIfNeeded();
   const box = await track.boundingBox();
-  const swipe = async () => {
-    const y = Math.round(box.y + box.height / 2), x0 = Math.round(box.width * 0.85);
+  const swipe = async (tl = track) => {
+    await tl.scrollIntoViewIfNeeded();
+    const bx = await tl.boundingBox();
+    const y = Math.round(bx.y + bx.height / 2), x0 = Math.round(bx.width * 0.85);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
     for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 22, y }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -308,12 +317,18 @@ for (const [path, formId, fill] of [
   await swipe();
   const sl1 = await track.evaluate((t) => t.scrollLeft);
   check('Mobile offers: one touch swipe = one card (snap)', sl1 > 200 && sl1 < box.width, String(sl1));
+  f0 = await fx('#gold-crypto-offers');
+  check('Mobile focus: after a swipe the new card becomes sharp', sharpOnly(f0, 1), JSON.stringify(f0));
+  const links = await page.locator('#gold-crypto-offers [data-slide]:not(.is-focus) a.oc__btn').evaluateAll((els) => els.map((e) => getComputedStyle(e).pointerEvents));
+  check('Mobile focus: blur never blocks touch (links stay tappable)', links.length > 0 && links.every((p) => p !== 'none'), links.join());
   await swipe();
   await swipe();
   const sl = await track.evaluate((t) => t.scrollLeft);
   check('Mobile offers: touch swipes reach the end of the carousel', sl >= (await track.evaluate((t) => t.scrollWidth - t.clientWidth)) - 2, String(sl));
   const dotOn = await page.locator('#gold-crypto-offers [data-dots] span').evaluateAll((els) => els.findIndex((e) => e.classList.contains('is-on')));
   check('Mobile offers: position dots follow the swipe', dotOn === 3, String(dotOn));
+  f0 = await fx('#gold-crypto-offers');
+  check('Mobile focus: Indian Markets entry (last slide) in focus at the end', sharpOnly(f0, 3), JSON.stringify(f0));
   const endBtn = page.locator('#gold-crypto-offers [data-switch-slide] button');
   check('Mobile offers: Indian Markets entry at the end of the carousel', (await endBtn.isVisible()) && /Looking for Indian market offers\?/.test(await page.locator('#gold-crypto-offers [data-switch-slide]').innerText()));
   await endBtn.click();
@@ -321,7 +336,17 @@ for (const [path, formId, fill] of [
   const imHref = await page.locator('#indian-markets a.oc__btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   check('Mobile offers: entry reveals LEMONN + IND Money cards', (await page.locator('#indian-markets').isVisible()) && (await page.locator('#gold-crypto-offers').isHidden()) && imHref.join() === '/partners/lemonn,/partners/ind', imHref.join());
   const imDims = await page.locator('#indian-markets [data-slide]').evaluateAll((els) => els.map((e) => `${e.offsetWidth}x${e.offsetHeight}`));
-  check('Mobile offers: Indian cards use the same card format/size', imDims.length === 3 && new Set([...imDims, dims[0]]).size === 1, imDims.join(' '));
+  check('Mobile offers: Indian cards use the same card format/size', imDims.length === 2 && new Set([...imDims, dims[0]]).size === 1, imDims.join(' '));
+  check('Indian Markets: no return card at the end', (await page.locator('#indian-markets [data-switch-slide], #indian-markets .hub__toggle').count()) === 0);
+  const imTrack = page.locator('#indian-markets [data-track-list]');
+  check('Indian Markets: same horizontal scroll-snap carousel', (await imTrack.evaluate((t) => getComputedStyle(t).scrollSnapType)).includes('x') && (await imTrack.evaluate((t) => t.scrollWidth > t.clientWidth)));
+  let f1 = await fx('#indian-markets');
+  check('Indian Markets: focus blur on the carousel too', sharpOnly(f1, 0), JSON.stringify(f1));
+  await swipe(imTrack);
+  f1 = await fx('#indian-markets');
+  check('Indian Markets: swipe brings IND Money into focus', sharpOnly(f1, 1), JSON.stringify(f1));
+  const segTop = await page.evaluate(() => document.querySelector('.hub__seg').getBoundingClientRect().top - document.getElementById('gold-crypto').getBoundingClientRect().top);
+  check('Category switch sits at the top of the offers section', segTop < 120, String(Math.round(segTop)));
   check('Mobile offers: segmented control reflects the category', (await page.locator('.hub__seg [data-hub-set="in"]').getAttribute('aria-pressed')) === 'true');
   await page.locator('.hub__seg [data-hub-set="gc"]').click();
   await page.waitForTimeout(400);
@@ -398,16 +423,24 @@ for (const w of [1440, 1024]) {
   const logos = await page.locator('#gold-crypto-offers .oc__brand').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top - e.closest('.oc').getBoundingClientRect().top)));
   const btns = await page.locator('#gold-crypto-offers a.oc__btn').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
   check(`Desktop ${w}: logo + CTA positions aligned across cards`, new Set(logos).size === 1 && new Set(btns).size === 1, `${logos} / ${btns}`);
-  check(`Desktop ${w}: carousel-only controls hidden`, (await page.locator('.hub__seg').isHidden()) && (await page.locator('#gold-crypto-offers [data-switch-slide]').isHidden()));
+  check(`Desktop ${w}: small category switch visible at the top; carousel-only slide hidden`, (await page.locator('.hub__seg').isVisible()) && (await page.locator('#gold-crypto-offers [data-switch-slide]').isHidden()));
+  const blurred = await page.locator('#gold-crypto [data-slide]').evaluateAll((els) => els.filter((e) => /blur/.test(getComputedStyle(e).filter) || Number(getComputedStyle(e).opacity) < 1).length);
+  check(`Desktop ${w}: no blur on desktop cards`, blurred === 0, String(blurred));
+  const first = page.locator('#gold-crypto-offers .oc').first();
+  await first.hover();
+  await page.waitForTimeout(200);
+  const hov = await first.evaluate((e) => ({ dash: getComputedStyle(e.querySelector('.oc__spark polyline')).strokeDashoffset, bd: getComputedStyle(e).borderTopColor }));
+  check(`Desktop ${w}: hover draws the card's chart line + highlights the border`, /^0(px)?$/.test(hov.dash) && hov.bd !== 'rgb(51, 51, 51)', JSON.stringify(hov));
   const toggle = page.locator('#gold-crypto-offers .hub__toggle');
   check(`Desktop ${w}: prominent "Looking for Indian market offers?" button`, (await toggle.isVisible()) && /Looking for Indian market offers\?/.test(await toggle.innerText()));
   await toggle.click();
   await page.waitForTimeout(600);
   const id = await page.locator('#indian-markets .oc:not(.oc--switch)').evaluateAll((els) => els.map((e) => `${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
   check(`Desktop ${w}: reveals LEMONN + IND Money in the same card size`, (await page.locator('#indian-markets').isVisible()) && id.length === 2 && id.every((x) => x === d[0].split('@')[0]), id.join(' '));
-  await page.locator('#indian-markets .hub__toggle').click();
+  check(`Desktop ${w}: no back button/card in Indian Markets`, (await page.locator('#indian-markets .hub__toggle, #indian-markets [data-switch-slide]').count()) === 0);
+  await page.locator('.hub__seg [data-hub-set="gc"]').click();
   await page.waitForTimeout(500);
-  check(`Desktop ${w}: back to Gold & Crypto`, (await page.locator('#gold-crypto-offers').isVisible()) && (await page.locator('#indian-markets').isHidden()));
+  check(`Desktop ${w}: top switch returns to Gold & Crypto`, (await page.locator('#gold-crypto-offers').isVisible()) && (await page.locator('#indian-markets').isHidden()));
   check(`Desktop ${w}: no page errors`, errs.length === 0, errs.join(';'));
   await page.close();
 }
@@ -501,7 +534,7 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   check('About: real photo shown', /\/founder\/ankit(-480)?\.webp/.test((await page.locator('.ab__photo img').evaluate((i) => i.currentSrc || i.src)) ?? ''));
   check('About: journey timeline (3 chapters)', (await page.locator('.tl__item').count()) === 3);
   const about = ((await page.locator('main').textContent()) ?? '').replace(/\s+/g, ' ');
-  const VERBATIM = ['Trader & Entrepreneur', 'From Indian markets to Gold & Crypto, my approach to trading has always been simple – patience, discipline and risk management.', 'On Trade with Ankit, I trade live in Hindi and share what I see on the charts, why I take a trade and when I choose to stay out.', 'Never force a trade. Wait for your setup.', 'Gold (XAUUSD) · Bitcoin (BTC) · Cryptocurrency', 'US economic events – CPI, NFP and Federal Reserve announcements', 'How gold and crypto react to these events', 'Trading psychology', 'Join Me Live', '8:00 PM – 10:30 PM IST.', 'Gold & Crypto Live Trading in Hindi.', 'Srujan Gaurkar and I built Investographer, home to India’s biggest trading podcast, with over 1 million subscribers on YouTube.', 'We took trading education live, sharing our analysis and trading decisions in the Indian stock market in real time.', 'I bring the same approach to global markets, trading Gold & Crypto live in Hindi during the New York session.', 'Let’s Trade & Learn Together.', 'Stay connected beyond the live sessions. Join my free Telegram community for market updates, analysis and trading insights.'];
+  const VERBATIM = ['Trader & Entrepreneur', 'From Indian markets to Gold & Crypto, my approach to trading has always been simple – patience, discipline and risk management.', 'On Trade with Ankit, I trade live in Hindi and share what I see on the charts, why I take a trade and when I choose to stay out.', 'Never force a trade. Wait for your setup.', 'Gold (XAUUSD) · Bitcoin (BTC) · Crypto', 'US economic events – CPI, NFP and Federal Reserve announcements', 'How gold and crypto react to these events', 'Trading psychology', 'Join Me Live', '8:00 PM – 10:30 PM IST.', 'Gold & Crypto Live Trading in Hindi.', 'Srujan Gaurkar and I built Investographer, home to India’s biggest trading podcast, with over 1 million subscribers on YouTube.', 'We took trading education live, sharing our analysis and trading decisions in the Indian stock market in real time.', 'I bring the same approach to global markets, trading Gold & Crypto live in Hindi during the New York session.', 'Let’s Trade & Learn Together.', 'Stay connected beyond the live sessions. Join my free Telegram community for market updates, analysis and trading insights.'];
   const missing = VERBATIM.filter((t) => !about.includes(t));
   check('About: approved copy present verbatim', missing.length === 0, missing.join(' | '));
   check('About: no invented credentials (years / win rate / awards)', !/\d+\+? years|win rate|award|certified/i.test(about), '');
@@ -514,6 +547,29 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   await page.keyboard.press('Escape');
   await page.goto(`${base}/offers?offers=empty`, { waitUntil: 'networkidle' });
   check('Offers: empty state', await page.locator('[data-group-empty]').isVisible());
+  await page.close();
+}
+
+/* 10b. Brand assets, terminology, typography (latest revision) */
+{
+  const page = await newPage({ viewport: { width: 1440, height: 900 } });
+  for (const path of ['/', '/about', '/partners/coinswitch', '/contact', '/offers']) {
+    await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
+    const txt = await page.locator('body').innerText();
+    const meta = await page.evaluate(() => [...document.querySelectorAll('meta[content]')].map((m) => m.content).join(' ') + ' ' + document.title);
+    check(`${path}: no "Cryptocurrency" in visible copy or metadata`, !/cryptocurrenc/i.test(txt + meta));
+    check(`${path}: no "Logo TBC" placeholder`, !/logo tbc/i.test(txt));
+  }
+  await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+  const hl = page.locator('.site-header .logo__img').first();
+  check('Header: official Trade with Ankit logo (proportions kept)', /\/brand\/tradewithankit-logo-\d+\.webp/.test((await hl.evaluate((i) => i.currentSrc)) ?? '') && Math.abs((await hl.evaluate((i) => i.getBoundingClientRect().width / i.getBoundingClientRect().height)) - 327 / 128) < 0.05);
+  check('Footer: official Trade with Ankit logo', (await page.locator('footer .logo__img').count()) === 1);
+  const cs = page.locator('#gold-crypto-offers .oc--coinswitch .blogo img');
+  check('COINSWITCH card: supplied official logo', (await cs.getAttribute('src')) === '/brands/coinswitch.png');
+  const fonts = await page.evaluate(() => ['h1', '#gold-crypto-offers h3', '#offers h2', '.oc__benefit'].map((s) => { const cs = getComputedStyle(document.querySelector(s)); return `${cs.fontFamily.split(',')[0]}|${cs.fontWeight}|${cs.fontStyle}`; }));
+  check('Typography: headings in the sans (Manrope), medium/semibold, no italics, no serif', fonts.every((f) => /Manrope/.test(f) && /\|(500|600)\|normal/.test(f)), fonts.join(' · '));
+  await page.goto(`${base}/partners/coinswitch`, { waitUntil: 'networkidle' });
+  check('COINSWITCH page: supplied official logo in the hero', (await page.locator('.phero .blogo img').getAttribute('src')) === '/brands/coinswitch.png');
   await page.close();
 }
 

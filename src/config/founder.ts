@@ -48,7 +48,7 @@ export const FOUNDER = {
   positioning: 'Gold & Crypto Live Trading in Hindi.',
   language: 'Hindi',
   /** Confirmed primary markets (channel description). */
-  markets: ['Gold (XAUUSD)', 'Bitcoin (BTC)', 'Cryptocurrency'],
+  markets: ['Gold (XAUUSD)', 'Bitcoin (BTC)', 'Crypto'],
   /** Confirmed content focus (channel description), in the client's order. */
   focus: [
     'Live trading during the New York session',
@@ -102,7 +102,7 @@ export const FOUNDER = {
     ],
     philosophyLabel: 'My Philosophy',
     philosophy: 'Never force a trade. Wait for your setup.',
-    marketsLine: 'Gold (XAUUSD) · Bitcoin (BTC) · Cryptocurrency',
+    marketsLine: 'Gold (XAUUSD) · Bitcoin (BTC) · Crypto',
     live: { heading: 'Join Me Live', days: 'Monday to Friday.', time: '8:00 PM – 10:30 PM IST.', line: 'Gold & Crypto Live Trading in Hindi.' },
     community: {
       kicker: 'The Community',

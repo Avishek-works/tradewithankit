@@ -1,6 +1,8 @@
 /**
  * Homepage offer hub: switches between the Gold & Crypto and Indian-market categories and drives
- * the mobile swipe carousel's position dots. Native scroll-snap handles touch gestures.
+ * the mobile swipe carousel. Native scroll-snap handles the touch gestures; this script works out
+ * which card is in focus from the scroll position (no taps needed) and marks it `.is-focus` —
+ * the CSS keeps that card sharp and softly blurs the others (mobile only, never on desktop).
  * Deep links: /#indian-markets opens the Indian category; /#gold-crypto the Gold & Crypto one.
  */
 import { track } from './analytics';
@@ -28,7 +30,7 @@ function init(root: HTMLElement) {
       panel.addEventListener('animationend', () => panel.classList.remove('is-entering'), { once: true });
       const track_ = panel.querySelector<HTMLElement>('[data-track-list]');
       if (track_) track_.scrollLeft = 0;
-      paintDots(panel);
+      paint(panel);
       if (status) status.textContent = cat === 'in' ? 'Showing Indian market offers' : 'Showing Gold & Crypto offers';
       if (opts.source) track('offer_category_switch', { to: cat === 'in' ? 'indian_markets' : 'gold_crypto', source: opts.source });
     }
@@ -82,18 +84,48 @@ function init(root: HTMLElement) {
     requestAnimationFrame(() => root.scrollIntoView({ block: 'start' }));
   }
 
-  /* carousel dots (mobile) */
-  function paintDots(panel: HTMLElement) {
+  /* ── mobile carousel: card in focus + position dots ── */
+  const mobile = matchMedia('(max-width: 899px)');
+  const slidesOf = (list: HTMLElement) => Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-slide]'));
+
+  /** Index of the card in focus: the slide whose snap position is closest to the scroll position. */
+  function focusIndex(list: HTMLElement, slides: HTMLElement[]) {
+    const max = list.scrollWidth - list.clientWidth;
+    if (max > 4 && list.scrollLeft >= max - 4) return slides.length - 1; // end of track: last card
+    const base = slides[0].offsetLeft;
+    let best = 0;
+    slides.forEach((s, k) => {
+      if (Math.abs(s.offsetLeft - base - list.scrollLeft) < Math.abs(slides[best].offsetLeft - base - list.scrollLeft)) best = k;
+    });
+    return best;
+  }
+
+  function paint(panel: HTMLElement) {
     const list = panel.querySelector<HTMLElement>('[data-track-list]');
     const dots = panel.querySelector<HTMLElement>('[data-dots]');
-    if (!list || !dots) return;
-    const slides = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-slide]'));
-    if (dots.childElementCount !== slides.length) dots.replaceChildren(...slides.map(() => document.createElement('span')));
-    const step = slides.length > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : 1;
-    const max = list.scrollWidth - list.clientWidth;
-    const i = list.scrollLeft >= max - 4 ? slides.length - 1 : Math.round(list.scrollLeft / (step || 1));
-    Array.from(dots.children).forEach((d, n) => d.classList.toggle('is-on', n === i));
+    if (!list) return;
+    const slides = slidesOf(list);
+    if (!slides.length) return;
+    if (!mobile.matches) {
+      // Desktop: equal grid, nothing blurred; hover provides the focus effects.
+      delete list.dataset.ready;
+      slides.forEach((s) => s.classList.remove('is-focus'));
+      return;
+    }
+    const i = focusIndex(list, slides);
+    slides.forEach((s, k) => s.classList.toggle('is-focus', k === i));
+    list.dataset.ready = '';
+    if (dots) {
+      if (dots.childElementCount !== slides.length) dots.replaceChildren(...slides.map(() => document.createElement('span')));
+      Array.from(dots.children).forEach((d, n) => d.classList.toggle('is-on', n === i));
+    }
   }
+
+  const bringIntoFocus = (list: HTMLElement, slide: HTMLElement) => {
+    const left = slide.offsetLeft - slidesOf(list)[0].offsetLeft;
+    list.scrollTo({ left, behavior: reduce.matches ? 'auto' : 'smooth' });
+  };
+
   panels.forEach((panel) => {
     const list = panel.querySelector<HTMLElement>('[data-track-list]');
     if (!list) return;
@@ -102,11 +134,25 @@ function init(root: HTMLElement) {
       'scroll',
       () => {
         cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => paintDots(panel));
+        raf = requestAnimationFrame(() => paint(panel));
       },
       { passive: true },
     );
-    paintDots(panel);
+    // Keyboard: tabbing into a card brings it into focus, so focused content is never blurred.
+    list.addEventListener('focusin', (e) => {
+      const slide = (e.target as HTMLElement).closest<HTMLElement>('[data-slide]');
+      if (mobile.matches && slide && !slide.classList.contains('is-focus')) bringIntoFocus(list, slide);
+    });
+    // Tapping the blurred part of a card (not its button) brings that card into focus.
+    list.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const slide = t.closest<HTMLElement>('[data-slide]');
+      if (!mobile.matches || !slide || slide.classList.contains('is-focus') || t.closest('a, button')) return;
+      bringIntoFocus(list, slide);
+    });
+    paint(panel);
   });
-  addEventListener('resize', () => panels.forEach(paintDots), { passive: true });
+  const repaint = () => panels.forEach(paint);
+  addEventListener('resize', repaint, { passive: true });
+  mobile.addEventListener('change', repaint);
 }

@@ -95,7 +95,7 @@ The layout, components and integrations are shared. A new site is a copy of this
 2. `src/config/links.ts`: that founder's YouTube (and channel ID), Telegram, WhatsApp, socials and partner referral URLs.
 3. `src/config/partners.ts` and `site.ts`: remove or add brands (for example, drop COINSWITCH) and keep `NAV` in step.
 4. `src/config/site.ts`: change `storageKey` and `refPrefix` (e.g. `tws` / `TWS`) so browser storage and claim references don't collide.
-5. Update `src/config/assets.ts` (photo, logo, posters) and `public/favicon.svg`, then run `npm run placeholders` and `npm run og`.
+5. Put the brand files in `brand-source/` and run `npm run brand` (logo + app icons), update `src/config/assets.ts` (photo, logo, posters), then run `npm run placeholders` and `npm run og`.
 6. Update `src/data/campaigns.ts` and the legal pages' entity details.
 
 ## Still needed from the client

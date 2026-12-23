@@ -1,7 +1,7 @@
 ---
 /**
- * Interim Trade with Ankit logo: a small mark (three ascending gold candles) + wordmark.
- * When the official logo is supplied, set SITE_LOGO in src/config/assets.ts and it is used instead.
+ * Trade with Ankit logo. Uses the official client-supplied logo (SITE_LOGO in src/config/assets.ts);
+ * the interim drawn mark + wordmark below is only a fallback if no official file is configured.
  * The names come from src/config/founder.ts, so the Srujan site gets its own wordmark.
  */
 import { FOUNDER } from '../config/founder';
@@ -20,7 +20,16 @@ const uid = `lg-${size}-${Math.random().toString(36).slice(2, 7)}`;
 
 <span class:list={['logo', `logo--${size}`, cls]}>
   {official ? (
-    <img class="logo__img" src={official.src} alt="" width={official.width} height={official.height} />
+    <img
+      class="logo__img"
+      src={official.src}
+      srcset={official.srcset.map((f) => `${f.src} ${Math.round((f.h / 48) * 100) / 100}x`).join(', ')}
+      alt=""
+      width={official.width}
+      height={official.height}
+      decoding="async"
+      fetchpriority={size === 'md' ? 'high' : undefined}
+    />
   ) : (
     <Fragment>
   <svg class="logo__mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
@@ -58,9 +67,11 @@ const uid = `lg-${size}-${Math.random().toString(36).slice(2, 7)}`;
 
 <style>
   .logo { display: inline-flex; align-items: center; gap: 0.6rem; line-height: 1; }
-  .logo__img { display: block; width: auto; height: 36px; }
-  .logo--sm .logo__img { height: 32px; }
-  .logo--lg .logo__img { height: 56px; }
+  /* Official logo: proportions preserved (width follows height); transparent background kept. */
+  .logo__img { display: block; width: auto; height: 48px; max-width: none; }
+  .logo--sm .logo__img { height: 40px; }
+  .logo--lg .logo__img { height: 64px; }
+  @media (max-width: 420px) { .logo__img { height: 38px; } .logo--sm .logo__img { height: 36px; } }
   .logo__mark { flex: none; width: 36px; height: 36px; }
   .logo__word { display: grid; gap: 0.18rem; }
   .logo__pre { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-3); }

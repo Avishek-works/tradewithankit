@@ -8,14 +8,14 @@ Tick each item as it is supplied.
 
 | ☐ | Item | Size / format | Where it goes |
 |---|---|---|---|
-| ☐ | Trade with Ankit official logo | Horizontal, for dark backgrounds; SVG preferred, or PNG ≥ 640×160 on transparent | `public/brand/tradewithankit-logo.svg`, then set `SITE_LOGO` in `src/config/assets.ts`. Run `npm run og` to refresh the share images and icons. |
+| ☑ | Trade with Ankit official logo | Supplied (transparent PNG). Original in `brand-source/`; web copies via `npm run brand` | Used in the header and footer. Optional: an SVG version would be sharper at every size. Also used in the share images; the bull emblem is used for the favicon and app icons. |
 | ☑ | Ankit's photograph | Supplied ("Natural low-light portrait.png"), converted to `public/founder/ankit.webp` (800×1200) + `ankit-480.webp`. Used on the About page only, never in the homepage hero. | Please confirm it is approved for public use. |
 | ☐ | ELEFIN campaign poster | 1080×1350 (4:5) | `public/posters/elefin-poster.webp` → `POSTERS.elefin` in `assets.ts` |
 | ☐ | SHARK EXCHANGE campaign poster | 1080×1350 (4:5) | `public/posters/shark-exchange-poster.webp` |
 | ☐ | COINSWITCH campaign poster | 1920×1080 (16:9) | `public/posters/coinswitch-poster.webp` |
 | ☐ | LEMONN campaign poster | 1080×1350 (4:5) | `public/posters/lemonn-poster.webp` |
 | ☐ | IND Money campaign poster | 1920×1080 (16:9) | `public/posters/ind-poster.webp` |
-| ☐ | COINSWITCH logo | SVG, or PNG on transparent background | `public/brands/coinswitch.svg`, then add it to `BRAND_LOGOS` in `src/config/brands.ts` |
+| ☑ | COINSWITCH logo | Supplied (dark-background wordmark, 200×53 px). Original in `brand-source/` | Used on the offer card, campaign page and menus. Optional: a larger or SVG copy of the same dark version would look crisper on high-density screens. |
 | ☐ | Complete LEMONN logo | The current file is cropped, so only the fruit mark is used | `public/brands/lemonn.png` |
 | ☐ | Replacement logos for ELEFIN, SHARK EXCHANGE and IND Money (optional) | Same file names | The current files come from the MBL website |
 | ☐ | Offers & Giveaways artwork and campaigns | 1080×1350 | `src/data/campaigns.ts`. The two current entries are tagged "Sample · details TBC". |

@@ -22,7 +22,8 @@ export interface BrandLogoDef {
 export const BRAND_LOGOS: Partial<Record<PartnerSlug, BrandLogoDef>> = {
   elefin: { src: '/brands/elefin.png', width: 411, height: 123, kind: 'wordmark', scale: 0.62, alt: 'ELEFIN logo' },
   'shark-exchange': { src: '/brands/shark-exchange.png', width: 720, height: 280, kind: 'wordmark', tile: true, alt: 'SHARK EXCHANGE logo' },
-  // TODO(client): supply the official COINSWITCH logo (SVG or PNG on transparent background).
+  // Official COINSWITCH logo, client-supplied (dark-background wordmark tile; original in /brand-source).
+  coinswitch: { src: '/brands/coinswitch.png', width: 200, height: 53, kind: 'wordmark', tile: true, alt: 'COINSWITCH logo' },
   // NOTE: the supplied LEMONN file is cropped (the "L" and last "n" are cut off), so only its
   // fruit mark is used. TODO(client): send the complete LEMONN logo.
   lemonn: { src: '/brands/lemonn-mark.png', width: 341, height: 420, kind: 'mark', alt: 'LEMONN logo' },

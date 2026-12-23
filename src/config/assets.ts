@@ -41,14 +41,23 @@ export const POSTERS: Record<PartnerSlug, ImageAsset> = {
   ind: poster('ind', 'IND Money', 1920, 1080),
 };
 
-/** Official Trade with Ankit logo. Until supplied, an interim text logo is drawn in Logo.astro. */
-export const SITE_LOGO: ImageAsset = {
-  src: null,
-  final: '/brand/tradewithankit-logo.svg',
-  width: 640,
-  height: 160,
-  placeholder: true,
-  note: 'Trade with Ankit official logo — horizontal, for dark backgrounds (SVG preferred, or PNG ≥ 640×160 on transparent).',
+/**
+ * Official Trade with Ankit logo (client-supplied “Trade With Ankit: Bullish Market Logo”, transparent PNG).
+ * Original kept in /brand-source; web copies are trimmed + resized only (npm run brand), never redrawn.
+ * `width`/`height` = intrinsic ratio of the web copies; `srcset` lists the files by height.
+ */
+export const SITE_LOGO: ImageAsset & { srcset: { src: string; h: number }[] } = {
+  src: '/brand/tradewithankit-logo-128.webp',
+  final: '/brand/tradewithankit-logo-128.webp',
+  width: 327,
+  height: 128,
+  placeholder: false,
+  note: 'Trade with Ankit official logo — supplied by the client.',
+  srcset: [
+    { src: '/brand/tradewithankit-logo-64.webp', h: 64 },
+    { src: '/brand/tradewithankit-logo-128.webp', h: 128 },
+    { src: '/brand/tradewithankit-logo-192.webp', h: 192 },
+  ],
 };
 
 /** Ankit's photograph. Until supplied, a monogram card (“AJ · Photo to be supplied”) is shown. */
