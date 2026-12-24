@@ -50,7 +50,7 @@ const pages = [
   { file: 'upstox', eyebrow: 'Indian Markets · Upstox', title: 'Open. Trade. <em>Unlock.</em>', foot: ['Community benefits', 'Terms apply'] },
   { file: 'lemonn', eyebrow: 'Indian Markets · LEMONN', title: 'Make your next market move <em>count.</em>', foot: ['Offers · VIP Trading Club', 'Terms apply'] },
   { file: 'ind', eyebrow: 'Indian Markets · INDmoney', title: 'Open your account. <em>Claim your benefits.</em>', foot: ['Community benefits', 'Terms apply'] },
-  { file: 'offers', eyebrow: 'Offers & Giveaways', title: 'Current offers & <em>giveaways.</em>', foot: ['Current offers · Past giveaways', handle] },
+  { file: 'offers', eyebrow: 'Trade with Ankit', title: 'Contest & <em>Giveaways</em>', foot: ['Contests · Giveaways', handle] },
   { file: 'about', eyebrow: 'About', title: `The person behind <em>${brand}.</em>`, foot: ['The journey · The community', handle] },
   { file: 'contact', eyebrow: 'Contact', title: 'Get in <em>touch.</em>', foot: ['WhatsApp · Telegram · YouTube', handle] },
 ];

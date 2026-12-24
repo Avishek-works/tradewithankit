@@ -18,7 +18,7 @@ Object.assign(process.env, {
 
 const g = { status: 200, header: ['CoinSwitch ID', 'Mobile', 'Completed'], rows: [['CS1', 9876543210, true], ['CS2', '+91 98765 43211', false], ['cs3', '9876543212', 'TRUE']], signed: false };
 const tg = { ok: true, calls: [] };
-const redis = new Map();
+const redis = new Map(); const ttls = [];
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (input, init) => {
   const url = new URL(String(input));
@@ -27,6 +27,7 @@ globalThis.fetch = async (input, init) => {
     g.signed = createVerify('RSA-SHA256').update(`${h}.${c}`).verify(publicKey, sig, 'base64url') && /spreadsheets\.readonly/.test(Buffer.from(c, 'base64url').toString());
     return json({ access_token: 'tok', expires_in: 3600 });
   }
+  if (url.hostname === 'sheets.googleapis.com') g.calls = (g.calls ?? 0) + 1;
   if (url.hostname === 'sheets.googleapis.com') return init.headers.authorization === 'Bearer tok' ? json({ values: [g.header, ...g.rows] }, g.status) : json({}, 401);
   if (url.hostname === 'api.telegram.org') {
     const body = JSON.parse(init.body);
@@ -36,7 +37,8 @@ globalThis.fetch = async (input, init) => {
   if (url.hostname === 'redis.test') {
     const [cmd, key, val, ...o] = JSON.parse(init.body);
     if (cmd === 'GET') return json({ result: redis.get(key) ?? null });
-    if (cmd === 'SET') { if (o.includes('NX') && redis.has(key)) return json({ result: null }); redis.set(key, val); return json({ result: 'OK' }); }
+    if (cmd === 'SET') { if (o.includes('NX') && redis.has(key)) return json({ result: null }); redis.set(key, val); if (key.includes(':rec:')) ttls.push(o[1]); return json({ result: 'OK' }); }
+    if (cmd === 'EVAL') { if (redis.get(o[0]) === o[1]) redis.delete(o[0]); return json({ result: 1 }); }
     if (cmd === 'DEL') redis.delete(key);
     return json({ result: 1 });
   }
@@ -87,7 +89,9 @@ g.header = ['CoinSwitch ID', 'Mobile', 'Completed']; forward(120);
 tg.ok = false;
 const t = await submit('9876543212', 'CS3');
 check('Telegram down → verified but link pending, with a retry time', t.state === 'invite_error' && t.retryInSeconds === 7, t);
-tg.ok = true;
+const before429 = tg.calls.length;
+check('Trying again too soon → Telegram is not called again', (await again(t.ticket)).state === 'invite_error' && tg.calls.length === before429);
+tg.ok = true; forward(8);
 check('Retry → invite issued', (await again(t.ticket)).state === 'verified');
 check('Two requests at once → only one invite', await (async () => {
   g.rows.push(['CS11', '9000000011', 'TRUE']); forward(120);
@@ -95,6 +99,19 @@ check('Two requests at once → only one invite', await (async () => {
   const r = await Promise.all([submit('9000000011', 'CS11'), submit('9000000011', 'CS11')]);
   return tg.calls.length === before + 1 && r.map((x) => x.state).sort().join() === 'cooldown,verified';
 })());
+check('Expired links are replaced, but only 3 in total', await (async () => {
+  g.rows.push(['CS12', '9000000012', 'TRUE']); forward(120);
+  const states = [];
+  for (let i = 0; i < 5; i++) { states.push((await submit('9000000012', 'CS12')).state); forward(49 * 3600); }
+  return states.join() === 'verified,verified,verified,invite_limit,invite_limit';
+})());
+check('Records expire: every one is stored with a deletion time', ttls.length > 0 && ttls.every((x) => x === 180 * 86400));
+check('Google down: 10 checks in a row reach Google once', await (async () => {
+  forward(120); g.status = 503; g.calls = 0;
+  for (let i = 0; i < 10; i++) await submit(`90000001${String(i).padStart(2, '0')}`, `CS2${i}0`);
+  g.status = 200; forward(120);
+  return g.calls <= 2; // one call plus its single retry
+})(), g.calls);
 check('Forged ticket → refused', (await again(`${'a'.repeat(32)}.${'b'.repeat(43)}`)) === null);
 check('Logs never contain the bot token', !logs.some((l) => l.includes('SECRET')));
 

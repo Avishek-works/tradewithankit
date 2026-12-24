@@ -6,7 +6,8 @@
  *   *word*          → gold accent (headlines)
  *   [[text]]        → visible "to be confirmed" placeholder for client input
  *
- * CLIENT INSTRUCTION: the offers, steps, conditions, claim procedures and FAQs follow the current
+ * CLIENT INSTRUCTION (December 2026): INDmoney benefits are claimed on WhatsApp, ELEFIN through @MBLGoldBot, and
+ * LEMONN step 3 has two separate buttons (VIP Trading Club, Pro Intraday Course). Otherwise the offers, steps, conditions, claim procedures and FAQs follow the current
  * Market Breakout Live (MBL) brand pages (its src/config/partners.ts). Update them when MBL's change.
  * MBL branding becomes Trade with Ankit, EXCEPT where the name is part of how the offer really works:
  * the @MBLGoldBot claims bot, the "mbl" partner code, and the affiliate disclosures (referral links
@@ -18,6 +19,7 @@
  * Partner URLs live in src/config/links.ts; logos in brands.ts; posters in assets.ts.
  */
 import { FOUNDER } from './founder';
+import { WHATSAPP } from './links';
 import { POSTERS, type PosterAsset } from './assets';
 
 export type PartnerSlug = 'coinswitch' | 'elefin' | 'shark-exchange' | 'upstox' | 'lemonn' | 'ind';
@@ -26,7 +28,7 @@ export type CategoryId = 'gold-crypto' | 'indian-markets';
 export type StepAction =
   | { kind: 'account'; label: string }
   | { kind: 'scroll'; label: string; target: string }
-  | { kind: 'link'; label: string; link: 'vipClub' | 'telegram' | 'telegramClaims' | 'proCourse' };
+  | { kind: 'link'; label: string; link: 'vipClub' | 'telegram' | 'telegramClaims' | 'proCourse' | 'whatsapp' };
 
 export interface PartnerStep {
   title: string;
@@ -43,7 +45,7 @@ export interface Faq {
   a: string;
 }
 
-export type ClaimFormId = 'upstox-claim' | 'ind-claim' | 'shark-claim' | 'coinswitch-claim';
+export type ClaimFormId = 'upstox-claim' | 'shark-claim' | 'coinswitch-claim';
 
 export interface OfferCard {
   /** Also the scroll target, e.g. "conditions". */
@@ -92,6 +94,8 @@ export interface Partner {
   };
   claim:
     | { kind: 'form'; formId: ClaimFormId; heading: string; intro?: string; nextSteps: string[] }
+    /** Claimed by messaging us on WhatsApp. */
+    | { kind: 'whatsapp'; heading: string; intro: string; nextSteps: string[] }
     | { kind: 'none' };
   /** Empty = no FAQ section on the page. */
   faqs: Faq[];
@@ -118,7 +122,7 @@ const TAX = 'Gains on virtual digital assets may be subject to tax in India. Con
 const referral = (when: string) =>
   `This page uses a referral link. ${FOUNDER.brand}, or Market Breakout Live (MBL), which ${FOUNDER.name} co-founded, may receive compensation when you ${when} through it.`;
 
-/** Steps, claim form and FAQs shared by Upstox and INDmoney (identical on MBL). */
+/** Steps and FAQs shared by Upstox and INDmoney. Upstox claims with a form; INDmoney overrides its claim step below. */
 const formBrand = (name: string, article: string, formId: ClaimFormId): Pick<Partner, 'hero' | 'steps' | 'stepsNote' | 'claim' | 'faqs' | 'disclosures'> => ({
   hero: {
     eyebrow: 'Indian Markets',
@@ -185,6 +189,29 @@ const formBrand = (name: string, article: string, formId: ClaimFormId): Pick<Par
     NOT_ADVICE,
   ],
 });
+
+/** INDmoney: same journey as Upstox, but benefits are claimed on WhatsApp (client instruction). */
+function indmoney() {
+  const base = formBrand('INDmoney', 'an', 'upstox-claim');
+  const claimText = 'If you have opened your account through our INDmoney link, message us on WhatsApp to claim your benefits.';
+  const faqAnswers: Record<string, string> = {
+    'How do I claim my benefits?': `${claimText} Our number is ${WHATSAPP.display}.`,
+    'What if I haven’t received my benefits?': 'If 48 hours have passed since you messaged us, reply in the same WhatsApp chat with your name and registered mobile number. Never share passwords or OTPs.',
+  };
+  return {
+    ...base,
+    hero: { ...base.hero, sub: 'Open your INDmoney account, check your benefits and claim them on WhatsApp.' },
+    steps: [...base.steps.slice(0, 2), { title: 'Claim benefits', body: claimText, action: { kind: 'link', label: 'Message us on WhatsApp', link: 'whatsapp' } }] satisfies PartnerStep[],
+    claim: {
+      kind: 'whatsapp',
+      heading: 'Claim your *INDmoney benefits.*',
+      intro: claimText,
+      nextSteps: ['Your details get verified with INDmoney.', 'Our team replies within 48 hours.', 'Eligible benefits are issued as per the campaign terms.'],
+    } satisfies Partner['claim'],
+    faqs: base.faqs.map((f) => ({ ...f, a: faqAnswers[f.q] ?? f.a })),
+    disclosures: base.disclosures.filter((d) => d !== PRIVACY),
+  };
+}
 
 export const PARTNERS: Partner[] = [
   /* ═════════════ GOLD & CRYPTO ═════════════ */
@@ -309,8 +336,8 @@ export const PARTNERS: Partner[] = [
       },
       {
         title: 'Claim Gold & BTC VIP Club',
-        body: 'Send your registered email to @MBLGoldBot on Telegram to claim your Gold & BTC VIP Club access.',
-        action: { kind: 'link', label: '@MBLGoldBot', link: 'telegramClaims' },
+        body: 'If you have opened an ELEFIN account, message our Telegram bot with your registered email ID to claim your benefits.',
+        action: { kind: 'link', label: 'Message @MBLGoldBot', link: 'telegramClaims' },
       },
     ],
     offer: {
@@ -451,9 +478,9 @@ export const PARTNERS: Partner[] = [
       },
       {
         title: 'Claim benefits',
-        body: 'Get the Pro Intraday Trading Course and join the VIP Club.',
+        body: 'Get the Pro Intraday Course and join the VIP Trading Club.',
         action: { kind: 'link', label: 'Pro Intraday Course', link: 'proCourse' },
-        secondAction: { kind: 'link', label: 'Join the VIP Club', link: 'telegram' },
+        secondAction: { kind: 'link', label: 'Join VIP Trading Club', link: 'vipClub' },
       },
     ],
     stepsNote: 'You will get MRR indicator access directly on LEMONN. Search MRR in the indicator tab on LEMONN’s chart.',
@@ -499,10 +526,10 @@ export const PARTNERS: Partner[] = [
     motif: 'ascent',
     seo: {
       title: `INDmoney × ${FOUNDER.brand} — Open your account & claim your benefits`,
-      description: `Open your INDmoney account through ${FOUNDER.brand}, complete your first F&O trade and submit your details to request your benefits. Terms apply.`,
+      description: `Open your INDmoney account through ${FOUNDER.brand}, complete your first F&O trade and message us on WhatsApp to claim your benefits. Terms apply.`,
     },
     directory: { summary: 'Pro Course, MRR Indicator and VIP Trading Club.' },
-    ...formBrand('INDmoney', 'an', 'ind-claim'),
+    ...indmoney(),
     offer: { heading: `The current *INDmoney × ${FOUNDER.brand}* campaign`, poster: POSTERS.ind, layout: 'showcase', caveat: BENEFITS_CAVEAT },
   },
 ];

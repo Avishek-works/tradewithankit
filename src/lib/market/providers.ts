@@ -10,18 +10,14 @@
  * See MARKET-DATA.md for pricing, limits and licensing notes.
  */
 import { MARKET_SYMBOLS } from '../../config/market';
+import { resilientFetch } from '../server/resilient-fetch';
 import type { MarketProvider, Quote } from './types';
 
-async function getJson<T>(url: string, init: RequestInit = {}, ms = 5000): Promise<T> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  try {
-    const res = await fetch(url, { ...init, signal: ctrl.signal, headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; market-strip)', ...(init.headers ?? {}) } });
-    if (!res.ok) throw new Error(`${new URL(url).host} responded ${res.status}`);
-    return (await res.json()) as T;
-  } finally {
-    clearTimeout(timer);
-  }
+async function getJson<T>(url: string): Promise<T> {
+  const { host } = new URL(url);
+  const res = await resilientFetch(host, url, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; market-strip)' } });
+  if (!res.ok) throw new Error(`${host} responded ${res.status}`);
+  return (await res.json()) as T;
 }
 
 const num = (v: unknown): number | null => {

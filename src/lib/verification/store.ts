@@ -10,12 +10,15 @@
  */
 import { mkdir, readFile, writeFile, appendFile, rename } from 'node:fs/promises';
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { env } from '../env';
+import { redis, redisConfig } from '../server/kv';
 
 export interface Store {
   readonly kind: 'file' | 'redis';
   get<T>(key: string): Promise<T | null>;
-  set(key: string, value: unknown): Promise<void>;
+  /** `ttlSeconds`: delete the entry this long after its last write (Redis only). */
+  set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
   /** Acquire a short lock; returns a release function, or null if already held. */
   lock(key: string, ttlSeconds: number): Promise<(() => Promise<void>) | null>;
   audit(entry: Record<string, unknown>): Promise<void>;
@@ -69,35 +72,28 @@ function fileStore(): Store {
 
 /* ───────────── Redis over REST (Upstash / Vercel KV) ───────────── */
 
-function redisStore(url: string, token: string): Store {
+/** Deletes the lock only if we still own it (it may have expired and been taken by another request). */
+const UNLOCK = "if redis.call('get',KEYS[1])==ARGV[1] then return redis.call('del',KEYS[1]) end return 0";
+
+function redisStore(): Store {
   const prefix = env('VERIFY_KEY_PREFIX', 'twa:verify:');
-  const cmd = async (args: (string | number)[]) => {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify(args),
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) throw new Error(`store ${res.status}`);
-    const data = (await res.json()) as { result?: unknown; error?: string };
-    if (data.error) throw new Error(`store: ${data.error}`);
-    return data.result;
-  };
+  const cmd = redis;
   return {
     kind: 'redis',
     get: async <T>(key: string) => {
       const raw = await cmd(['GET', prefix + key]);
       return typeof raw === 'string' ? (JSON.parse(raw) as T) : null;
     },
-    set: async (key, value) => {
-      await cmd(['SET', prefix + key, JSON.stringify(value)]);
+    set: async (key, value, ttlSeconds) => {
+      await cmd(['SET', prefix + key, JSON.stringify(value), 'EX', ttlSeconds]);
     },
     lock: async (key, ttl) => {
       const k = `${prefix}lock:${key}`;
-      const ok = await cmd(['SET', k, '1', 'NX', 'EX', ttl]);
+      const owner = randomBytes(12).toString('hex');
+      const ok = await cmd(['SET', k, owner, 'NX', 'EX', ttl]);
       if (ok !== 'OK') return null;
       return async () => {
-        await cmd(['DEL', k]).catch(() => {});
+        await cmd(['EVAL', UNLOCK, 1, k, owner]).catch(() => {});
       };
     },
     audit: async (entry) => {
@@ -116,9 +112,7 @@ function redisStore(url: string, token: string): Store {
 export function getStore(): Store | null {
   const kind = env('VERIFY_STORE', 'file');
   if (kind === 'redis') {
-    const url = env('UPSTASH_REDIS_REST_URL') || env('KV_REST_API_URL');
-    const token = env('UPSTASH_REDIS_REST_TOKEN') || env('KV_REST_API_TOKEN');
-    return url && token ? redisStore(url, token) : null;
+    return redisConfig() ? redisStore() : null;
   }
   if (kind === 'file' && !process.env.VERCEL) return (fileSingleton ??= fileStore());
   return null;

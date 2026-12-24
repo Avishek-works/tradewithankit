@@ -1,6 +1,9 @@
 import { SITE } from '../config/site';
-import { confirmedSocials } from '../config/links';
+import { OWN_PROFILES } from '../config/links';
 import { FOUNDER } from '../config/founder';
+
+/** JSON for a <script> block: "<" is escaped so no text can close the tag. */
+export const ldJson = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c');
 
 export function absolute(path: string, site: URL | undefined): string {
   return new URL(path, site ?? 'https://tradewithankit.example').toString().replace(/\/$/, '') || '/';
@@ -15,7 +18,7 @@ export function organizationLd(site: URL | undefined) {
     alternateName: SITE.shortName,
     url: absolute('/', site),
     logo: absolute('/icon-512.png', site),
-    sameAs: confirmedSocials().map((s) => s.href),
+    sameAs: OWN_PROFILES,
     founder: { '@type': 'Person', name: FOUNDER.name },
   };
 }

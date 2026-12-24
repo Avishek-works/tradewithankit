@@ -1,5 +1,5 @@
 /** Resolves a partner step action into a concrete CTA (href, tracking, pending label). */
-import { LINKS, PARTNER_LINKS } from '../../config/links';
+import { LINKS, PARTNER_LINKS, whatsappHref } from '../../config/links';
 import type { Partner, StepAction } from '../../config/partners';
 
 export interface ResolvedAction {
@@ -39,10 +39,11 @@ export function resolveAction(p: Partner, a: StepAction, location: string): Reso
     telegram: { track: 'telegram_join_click', pending: 'The Telegram community link', icon: 'telegram' },
     telegramClaims: { track: 'telegram_join_click', pending: 'The Telegram claims link', icon: 'telegram' },
     proCourse: { track: 'pro_course_click', pending: 'The Pro Intraday Course link', icon: undefined },
+    whatsapp: { track: 'whatsapp_click', pending: 'WhatsApp support', icon: 'whatsapp' },
   }[a.link];
   return {
     ...base,
-    href: LINKS[a.link],
+    href: a.link === 'whatsapp' ? whatsappHref() : LINKS[a.link],
     label: a.label,
     external: true,
     icon: 'arrow-up-right',

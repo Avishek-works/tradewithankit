@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { COINSWITCH_VERIFICATION as CFG, type MatchRule } from '../../config/verification';
 import { normaliseIndianMobile } from '../forms/definitions';
-import { signValue, verifySignedValue } from '../forms/server';
+import { hasStableSecret, signValue, verifySignedValue } from '../forms/server';
 import { readSheetRows, sheetSource, SheetUnavailableError } from './sheets';
 import { createInvite, InviteError, telegramMode } from './telegram';
 import { getStore, type Store } from './store';
@@ -14,6 +14,7 @@ import { getStore, type Store } from './store';
 export type VerifyState =
   | 'verified' // campaign completed, invite link ready
   | 'invite_error' // completed, but Telegram could not create the link right now (retry)
+  | 'invite_limit' // verified, but this person already had the maximum number of links → support
   | 'incomplete' // found, completion flag is not TRUE
   | 'pending' // not found yet, still inside the 24-hour window
   | 'not_found' // not found after the 24-hour window
@@ -44,9 +45,13 @@ interface VerificationRecord {
   references: string[];
   invite: { url: string; expiresAt: number; createdAt: string; name: string; demo?: boolean } | null;
   invitesCreated: number;
+  /** After a Telegram failure: no new attempt before this time. */
+  inviteRetryAt?: string | null;
 }
 
 /* ───────────── helpers ───────────── */
+
+const RETENTION = CFG.recordRetentionDays * 86_400;
 
 const norm = (rule: MatchRule['normalize'], v: string) => {
   const s = String(v ?? '').trim();
@@ -57,7 +62,7 @@ const norm = (rule: MatchRule['normalize'], v: string) => {
 const headerKey = (h: string) => h.replace(/\s+/g, ' ').trim().toLowerCase();
 
 export function automationReady(): boolean {
-  return Boolean(sheetSource() && telegramMode() && getStore());
+  return Boolean(sheetSource() && telegramMode() && getStore() && hasStableSecret());
 }
 
 /** Identifiers from the submitted form, or null if a configured field is missing. */
@@ -133,7 +138,8 @@ export async function verifyByTicket(ticket: unknown, ctx: Ctx): Promise<VerifyR
 
 async function run(store: Store, id: string, ids: Record<string, string>, ctx: Ctx): Promise<VerifyResult> {
   const ticket = ticketFor(id);
-  const release = await store.lock(id, 20);
+  // Longer than the slowest path (Google sign-in + sheet + Telegram, with their retries).
+  const release = await store.lock(id, 45);
   if (!release) return { state: 'cooldown', ticket, retryInSeconds: 5 };
 
   const now = new Date();
@@ -158,7 +164,7 @@ async function run(store: Store, id: string, ids: Record<string, string>, ctx: C
     // Already verified with a link that is still valid → return the same link (no new link per click).
     const validInvite = rec.invite && rec.invite.expiresAt - 60 > now.getTime() / 1000 ? rec.invite : null;
     if (rec.status === 'verified' && validInvite) {
-      await store.set(`rec:${id}`, rec);
+      await store.set(`rec:${id}`, rec, RETENTION);
       await audit('verified_reused_invite');
       return verified(ticket, validInvite);
     }
@@ -183,7 +189,7 @@ async function run(store: Store, id: string, ids: Record<string, string>, ctx: C
         await audit('sheet_unavailable', { reason: kind });
         // Do not touch the status or the 24-hour anchor — this is not a verification result.
         // Save the record itself (status unchanged) so “Try again” works with the same ticket.
-        await store.set(`rec:${id}`, rec);
+        await store.set(`rec:${id}`, rec, RETENTION);
         return { state: 'unavailable', ticket };
       }
 
@@ -194,13 +200,13 @@ async function run(store: Store, id: string, ids: Record<string, string>, ctx: C
         rec.firstNotFoundAt ??= now.toISOString();
         const final = now.getTime() - Date.parse(rec.firstNotFoundAt) >= CFG.waitHours * 3_600_000;
         rec.status = final ? 'not_found' : 'pending';
-        await store.set(`rec:${id}`, rec);
+        await store.set(`rec:${id}`, rec, RETENTION);
         await audit(rec.status);
         return final ? { state: 'not_found', ticket } : { state: 'pending', ticket, ...pendingInfo(rec) };
       }
       if (!result.completed) {
         rec.status = 'incomplete';
-        await store.set(`rec:${id}`, rec);
+        await store.set(`rec:${id}`, rec, RETENTION);
         await audit('incomplete');
         return { state: 'incomplete', ticket };
       }
@@ -208,19 +214,29 @@ async function run(store: Store, id: string, ids: Record<string, string>, ctx: C
     }
 
     // Verified → create a single-use, expiring invite link.
+    if (rec.invitesCreated >= CFG.maxInvitesPerPerson) {
+      await store.set(`rec:${id}`, rec, RETENTION);
+      await audit('invite_limit');
+      return { state: 'invite_limit', ticket };
+    }
+    const wait = rec.inviteRetryAt ? Math.ceil((Date.parse(rec.inviteRetryAt) - now.getTime()) / 1000) : 0;
+    if (wait > 0) return { state: 'invite_error', ticket, retryInSeconds: wait };
     try {
       const inv = await createInvite(`TWA CSW ${id.slice(0, 8)} ${rec.invitesCreated + 1}`, CFG.inviteExpiryHours, CFG.inviteMemberLimit);
       rec.invite = { ...inv, createdAt: now.toISOString() };
       rec.invitesCreated += 1;
-      await store.set(`rec:${id}`, rec);
+      rec.inviteRetryAt = null;
+      await store.set(`rec:${id}`, rec, RETENTION);
       await audit('verified_invite_created', { invites: rec.invitesCreated, demo: inv.demo ?? false });
       return verified(ticket, rec.invite);
     } catch (err) {
       console.error('[verify] invite failed:', (err as Error).message);
       rec.invite = null;
-      await store.set(`rec:${id}`, rec); // stays "verified" — the next check only retries Telegram
+      const retryIn = (err instanceof InviteError && err.retryAfterSeconds) || 30;
+      rec.inviteRetryAt = new Date(now.getTime() + retryIn * 1000).toISOString();
+      await store.set(`rec:${id}`, rec, RETENTION); // stays "verified" — the next check only retries Telegram
       await audit('invite_error', { retryAfter: err instanceof InviteError ? err.retryAfterSeconds : null });
-      return { state: 'invite_error', ticket, retryInSeconds: err instanceof InviteError && err.retryAfterSeconds ? err.retryAfterSeconds : 30 };
+      return { state: 'invite_error', ticket, retryInSeconds: retryIn };
     }
   } finally {
     await release();

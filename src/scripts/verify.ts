@@ -5,7 +5,7 @@
  */
 import { track } from './analytics';
 
-type State = 'verified' | 'invite_error' | 'incomplete' | 'pending' | 'not_found' | 'unavailable' | 'cooldown' | 'manual';
+type State = 'verified' | 'invite_error' | 'invite_limit' | 'incomplete' | 'pending' | 'not_found' | 'unavailable' | 'cooldown' | 'manual';
 interface Verification {
   state: State;
   ticket?: string;
@@ -158,6 +158,14 @@ function init(panel: HTMLElement, form: HTMLFormElement) {
         const b = checkAgainBtn('Try again', 'btn--primary');
         const wait = v.retryInSeconds ?? 30;
         if (wait > 0) countdown(b, wait, 'Try again');
+        break;
+      }
+      case 'invite_limit': {
+        badge.innerHTML = ICON.check;
+        kicker.textContent = 'Campaign steps verified';
+        title.textContent = 'Please ask us for a new invite';
+        body.textContent = 'You’ve already received the maximum number of invite links. Message us on WhatsApp and we’ll help you join.';
+        if (wa) btn('Message us on WhatsApp', 'btn--primary', undefined, wa);
         break;
       }
       case 'incomplete': {

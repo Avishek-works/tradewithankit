@@ -2,10 +2,10 @@
  * Re-evaluates campaign status in the browser so LIVE / UPCOMING / ENDED stay correct between builds.
  *  • data-mode="featured" (homepage): show the first live campaign, the other live ones as posters below it;
  *    with none live, the whole section is hidden.
- *  • data-mode="list" (offers page): move each card into the matching group.
- * Preview the no-live-offers state with ?offers=empty.
+ *  • data-mode="list" (contest page): move each card into the matching group.
+ * Preview the no-live-contests state with ?offers=empty.
  */
-import { GROUP_UI, dateLine, effectiveStatus, groupOf, type CampaignStatus } from '../lib/campaigns';
+import { STATUS_UI, dateLine, effectiveStatus, type CampaignStatus } from '../lib/campaigns';
 import { track } from './analytics';
 
 const forceEmpty = new URLSearchParams(location.search).get('offers') === 'empty';
@@ -19,22 +19,19 @@ function evaluate(card: HTMLElement): CampaignStatus {
   );
 }
 
-const groupFor = (card: HTMLElement, status: CampaignStatus) => groupOf(status, card.dataset.start || null, card.dataset.end || null);
-
 function paint(card: HTMLElement, status: CampaignStatus) {
   card.dataset.liveState = status;
-  const group = groupFor(card, status);
-  const ui = GROUP_UI[group];
+  const ui = STATUS_UI[status];
   const tag = card.querySelector<HTMLElement>('[data-status-tag]');
   if (tag) {
     tag.className = ui.cls;
     tag.querySelector('.dot')?.remove();
-    if (group === 'live') tag.insertAdjacentHTML('afterbegin', '<span class="dot" aria-hidden="true"></span>');
+    if (status === 'live') tag.insertAdjacentHTML('afterbegin', '<span class="dot" aria-hidden="true"></span>');
     tag.querySelector('[data-status-text]')!.textContent = ui.label;
   }
   const dates = card.querySelector<HTMLElement>('[data-dates]');
   if (dates) {
-    const text = forceEmpty ? 'This offer has ended' : dateLine(status, card.dataset.start || null, card.dataset.end || null);
+    const text = forceEmpty ? 'This contest has ended' : dateLine(status, card.dataset.start || null, card.dataset.end || null);
     dates.textContent = text;
     dates.hidden = !text;
   }
@@ -48,7 +45,7 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
   cards.forEach((c) => paint(c, statuses.get(c)!));
 
   if (root.dataset.mode === 'featured') {
-    const live = cards.filter((c) => groupFor(c, statuses.get(c)!) === 'live');
+    const live = cards.filter((c) => statuses.get(c) === 'live');
     const show = live[0];
     cards.forEach((c) => (c.hidden = c !== show));
     const rail = root.querySelector<HTMLElement>('[data-rail]');
@@ -67,7 +64,7 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
     // 1) move every card into its group, 2) then count — so a card leaving a group is never counted there.
     groups.forEach((g) => {
       const list = g.querySelector<HTMLElement>('[data-group-list]')!;
-      cards.filter((card) => groupFor(card, statuses.get(card)!) === g.dataset.group).forEach((card) => {
+      cards.filter((card) => statuses.get(card) === g.dataset.group).forEach((card) => {
         card.hidden = false;
         list.append(card);
       });
@@ -75,14 +72,10 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
     groups.forEach((g) => {
       const count = g.querySelectorAll('[data-campaign]').length;
       g.dataset.count = String(count);
-      const empty = g.querySelector<HTMLElement>('[data-group-empty]');
-      if (empty) empty.hidden = count > 0;
-      else g.hidden = count === 0;
+      g.hidden = count === 0;
     });
-    // Bottom bar → the active offer (first live card), else the section itself.
-    const live = cards.find((c) => statuses.get(c) === 'live');
-    const link = document.querySelector<HTMLAnchorElement>('[data-bottom-cta-link]');
-    if (link) link.setAttribute('href', live ? `#${live.id}` : '#current-offers');
+    const empty = root.querySelector<HTMLElement>('[data-contests-empty]');
+    if (empty) empty.hidden = cards.some((c) => statuses.get(c) === 'live');
   }
 
   if ('IntersectionObserver' in window) {

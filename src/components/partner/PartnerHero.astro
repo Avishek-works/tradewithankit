@@ -1,7 +1,7 @@
 ---
 import type { Partner } from '../../config/partners';
 import { CAMPAIGNS } from '../../data/campaigns';
-import { effectiveStatus, groupOf } from '../../lib/campaigns';
+import { effectiveStatus } from '../../lib/campaigns';
 import { rich } from '../../lib/text';
 import { resolveAction } from './actions';
 import MarketBackdrop from '../MarketBackdrop.astro';
@@ -15,11 +15,10 @@ interface Props {
 }
 const { partner: p } = Astro.props;
 const open = resolveAction(p, { kind: 'account', label: p.hero.ctaLabel }, 'hero');
-// The brand's dated campaigns; the "Live offer" tag is re-checked in the browser with the same rules as the
-// homepage/offers page, so a campaign that ends after a build never stays "live" here.
+// This brand's contests, if any; the "Live contest" tag is re-checked in the browser with the same rules as the
+// contest page, so a contest that ends after a build never stays "live" here.
 const mine = CAMPAIGNS.filter((c) => c.partner === p.slug && c.visible !== false);
 const live = mine.some((c) => effectiveStatus(c) === 'live');
-const dated = mine.some((c) => groupOf('live', c.startDate, c.endDate) === 'live');
 const windows = JSON.stringify(mine.map((c) => ({ status: c.status, startDate: c.startDate, endDate: c.endDate })));
 ---
 
@@ -35,7 +34,7 @@ const windows = JSON.stringify(mine.map((c) => ({ status: c.status, startDate: c
           <span class="phero__name">{p.name}</span>
           <span class="phero__cat">{p.hero.eyebrow} · {SITE.name}</span>
         </div>
-        {dated && <span class="tag tag--live" data-live-offer={windows} hidden={!live}><span class="dot" aria-hidden="true" />Live offer</span>}
+        {mine.length > 0 && <span class="tag tag--live" data-live-offer={windows} hidden={!live}><span class="dot" aria-hidden="true" />Live contest</span>}
       </div>
       <h1 id="phero-title" class="display-l phero__title" set:html={rich(p.hero.headline)} />
       <p class="lead">{p.hero.sub}</p>

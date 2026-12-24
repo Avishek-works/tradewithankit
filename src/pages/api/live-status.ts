@@ -11,6 +11,7 @@
 import type { APIRoute } from 'astro';
 import { env } from '../../lib/env';
 import { YOUTUBE_CHANNEL_ID } from '../../config/links';
+import { resilientFetch, singleFlight } from '../../lib/server/resilient-fetch';
 
 export const prerender = false;
 
@@ -34,7 +35,7 @@ const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').rep
 
 async function latestUpload(channel: string): Promise<Body['latest']> {
   try {
-    const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channel)}`, { signal: AbortSignal.timeout(4000) });
+    const res = await resilientFetch('youtube-feed', `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channel)}`, {}, { timeoutMs: 4000, retries: 1 });
     if (!res.ok) return null;
     const xml = await res.text();
     const entry = xml.split('<entry>')[1];
@@ -52,32 +53,39 @@ async function liveNow(channel: string, key: string): Promise<Video | null> {
   try {
     const u = new URL('https://www.googleapis.com/youtube/v3/search');
     u.search = new URLSearchParams({ part: 'snippet', channelId: channel, eventType: 'live', type: 'video', maxResults: '1', key }).toString();
-    const res = await fetch(u, { signal: AbortSignal.timeout(4000) });
+    const res = await resilientFetch('youtube-api', u, {}, { timeoutMs: 4000 });
     if (!res.ok) return null;
     const data = (await res.json()) as { items?: { id?: { videoId?: string }; snippet?: { title?: string } }[] };
     const item = data.items?.[0];
-    return item?.id?.videoId ? { id: item.id.videoId, title: item.snippet?.title ?? 'Live now' } : null;
+    return /^[\w-]{6,20}$/.test(item?.id?.videoId ?? '') ? { id: item!.id!.videoId!, title: item!.snippet?.title ?? 'Live now' } : null;
   } catch {
     return null;
   }
 }
 
-export const GET: APIRoute = async () => {
+const refresh = singleFlight(async () => {
   const key = env('YOUTUBE_API_KEY');
   const channel = env('YOUTUBE_CHANNEL_ID', YOUTUBE_CHANNEL_ID);
-  let body: Body = { configured: false, liveChecked: false, live: false, liveVideo: null, latest: null };
+  const [latest, liveVideo] = await Promise.all([latestUpload(channel), key ? liveNow(channel, key) : Promise.resolve(null)]);
+  const body: Body = { configured: true, liveChecked: Boolean(key), live: Boolean(liveVideo), liveVideo, latest: latest ?? cache?.body.latest ?? null };
+  // Failures are cached too, so an outage at YouTube is retried every 3 minutes at most.
+  cache = { at: Date.now(), body };
+  return body;
+});
 
-  if (channel) {
-    if (cache && Date.now() - cache.at < 180_000) {
-      body = cache.body;
-    } else {
-      const [latest, liveVideo] = await Promise.all([latestUpload(channel), key ? liveNow(channel, key) : Promise.resolve(null)]);
-      body = { configured: true, liveChecked: Boolean(key), live: Boolean(liveVideo), liveVideo, latest };
-      cache = { at: Date.now(), body };
-    }
-  }
+export const GET: APIRoute = async () => {
+  const configured = Boolean(env('YOUTUBE_CHANNEL_ID', YOUTUBE_CHANNEL_ID));
+  const body: Body = !configured
+    ? { configured: false, liveChecked: false, live: false, liveVideo: null, latest: null }
+    : cache && Date.now() - cache.at < 180_000
+      ? cache.body
+      : await refresh();
 
   return new Response(JSON.stringify(body), {
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120' },
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'public, max-age=120',
+      'cdn-cache-control': 'public, s-maxage=120, stale-while-revalidate=300',
+    },
   });
 };

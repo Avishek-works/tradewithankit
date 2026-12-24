@@ -56,10 +56,17 @@ export const COINSWITCH_VERIFICATION = {
   recheckCooldownSeconds: 60,
   /** How long the latest sheet read is reused (seconds) — keeps API usage low. */
   sheetCacheSeconds: 60,
+  /** After a failed sheet read, wait this long before asking Google again. */
+  sheetFailureCacheSeconds: 10,
 
   /** Telegram invite links: one person each, valid for this many hours. */
   inviteMemberLimit: 1,
   inviteExpiryHours: 48,
+  /** Links one verified person can get in total (a new one only after the previous expired). Then: ask support. */
+  maxInvitesPerPerson: 3,
+
+  /** Verification records (mobile + user ID) are deleted this many days after their last use. Client to confirm. */
+  recordRetentionDays: 180,
 } as const;
 
 /**

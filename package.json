@@ -6,7 +6,7 @@
   "description": "Website for Trade with Ankit — gold & crypto platform benefits, live sessions and trading community",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/security-headers.mjs",
     "preview": "astro preview",
     "og": "node scripts/generate-og.mjs",
     "brand": "node scripts/brand-assets.mjs",
@@ -14,6 +14,9 @@
     "e2e": "node scripts/e2e.mjs",
     "e2e:parallel": "node scripts/e2e-parallel.mjs",
     "test:verify": "node scripts/test-verification.mjs",
+    "test:security": "node scripts/test-security.mjs",
+    "test:headers": "node scripts/test-headers.mjs",
+    "links": "node scripts/link-audit.mjs",
     "placeholders": "node scripts/generate-placeholders.mjs"
   },
   "engines": {

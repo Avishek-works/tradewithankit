@@ -1,6 +1,6 @@
 /**
  * ─────────────────────────────────────────────────────────────
- *  HIGHLIGHTS — previous giveaways, winners, events, community.
+ *  HIGHLIGHTS — previous contests, winners, events, community.
  * ─────────────────────────────────────────────────────────────
  * Add only real items; with none, the gallery is hidden. Media:
  *   media: { kind: 'image', src: '/images/highlights/winner-01.jpg', alt: '…' }

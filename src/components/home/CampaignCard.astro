@@ -3,7 +3,7 @@
 import type { Campaign } from '../../data/campaigns';
 import { getPartner } from '../../config/partners';
 import { LINKS } from '../../config/links';
-import { GROUP_UI, dateLine, groupOf, type CampaignStatus } from '../../lib/campaigns';
+import { STATUS_UI, dateLine, type CampaignStatus } from '../../lib/campaigns';
 import PosterArt from '../PosterArt.astro';
 import BrandLogo from '../BrandLogo.astro';
 import Cta from '../Cta.astro';
@@ -20,8 +20,7 @@ const { campaign: c, status, hidden = false, index = 0, detail = false } = Astro
 const partner = c.partner ? getPartner(c.partner) : undefined;
 const tone = partner ? (partner.category === 'gold-crypto' ? 'gold' : 'red') : 'neutral';
 const ctaHref = c.cta.href === 'telegram' ? LINKS.telegram : c.cta.href;
-const group = groupOf(status, c.startDate, c.endDate);
-const ui = GROUP_UI[group];
+const ui = STATUS_UI[status];
 const dates = dateLine(status, c.startDate, c.endDate);
 ---
 
@@ -51,7 +50,7 @@ const dates = dateLine(status, c.startDate, c.endDate);
   <div class="campaign__body">
     <div class="campaign__tags">
       <span class={ui.cls} data-status-tag>
-        {group === 'live' && <span class="dot" aria-hidden="true" />}
+        {status === 'live' && <span class="dot" aria-hidden="true" />}
         <span data-status-text>{ui.label}</span>
       </span>
       {partner && <span class="campaign__partner">{partner.name}</span>}

@@ -33,14 +33,14 @@ Everything visitors read comes from `src/config/`, so content changes rarely nee
 |---|---|
 | `founder.ts` | Name, positioning, markets, session focus, published schedule (text + machine-readable window for the hero's session board), disclaimer, **client-approved About copy (verbatim)** and the journey timeline |
 | `assets.ts` | Every client-supplied image (posters, logo, photo): required size, final file name, placeholder status |
-| `site.ts` | Site name, navigation, support hours, "Avail offers" target |
-| `links.ts` | All outbound links: YouTube, Telegram channel and community, Instagram, WhatsApp, partner account URLs. A `null` link renders as a "coming soon" button that shows a notice and never a dead link. **No email address is shown anywhere** (client instruction). |
+| `site.ts` | Site name, navigation, support hours, support email (`SUPPORT_EMAIL`, `null` until the client confirms one; Contact and the footer show it once set), "Avail offers" target |
+| `links.ts` | All outbound links: YouTube, Telegram channel and community, Instagram, WhatsApp, partner account URLs. A `null` link renders as a "coming soon" button that shows a notice and never a dead link. The official URLs are also listed in `scripts/link-audit.mjs`; change both together. |
 | `partners.ts` | Each brand page: category, steps, benefits, eligibility, FAQ, disclosures, poster, claim form |
 | `brands.ts` | Brand logo files (`public/brands/`) |
 | `market.ts` | Ticker instruments (Gold, Silver, BTC, ETH live; WTI, NDX, SPX, DXY licence-gated) |
 | `verification.ts` | CoinSwitch verification: sheet columns, completed values, 24-hour wait, invite expiry, demo rows |
 | `legal.ts` | Shared risk and disclosure text |
-| `src/data/campaigns.ts` | Offers & Giveaways items. No dates = "Current offers"; with dates they move to "Live now", "Coming up" or "Previous giveaways" by themselves. The homepage section shows only "Live now" campaigns and is hidden when there are none |
+| `src/data/campaigns.ts` | Contest & Giveaways items. Empty now, so `/offers` shows "No Live Contests Right Now". Add only real contests; the format is described in the file. The homepage section appears only while a contest is live |
 | `src/lib/forms/definitions.ts` | Claim and contact form fields and validation |
 
 **Draft markers.** Text inside `[[double brackets]]` is information the client still has to supply. While `SITE.showDraftMarkers` is `true` it shows as a visible "TBC" chip. Before launch, replace every `[[…]]` with real text, then set the flag to `false`. Text in `*asterisks*` gets the gold accent in headings.
@@ -51,7 +51,7 @@ After changing names, brands or colours, regenerate the social-share images and 
 
 ## Integrations
 
-- **Claim and contact forms** post to `/api/submit`. Protection: a signed time token, honeypot, rate limit (5 a minute and 20 an hour per IP address, per server instance), same-origin check, idempotency key and optional Cloudflare Turnstile. The success screen appears only after the server confirms storage. Every record is tagged `site: "tradewithankit"`, so a shared backend can tell sites apart.
+- **Claim and contact forms** post to `/api/submit`. Protection: a signed time token, honeypot, rate limits (per IP address and per phone or email), same-origin check, 16 KB body limit, duplicate protection and optional Cloudflare Turnstile. The success screen appears only after the server confirms storage. Every record is tagged `site: "tradewithankit"`, so a shared backend can tell sites apart.
   - `SUBMISSIONS_DRIVER=file` writes to `.data/submissions/*.jsonl`. Use it for local development only, because Vercel's file system is not persistent.
   - `SUBMISSIONS_DRIVER=webhook` POSTs to `SUBMISSIONS_WEBHOOK_URL`. **Use this in production.** It can point at the same endpoint MBL uses, so no second backend is needed.
 - **CoinSwitch verification** (server-only, `src/lib/verification/`). After the claim is stored, the server reads the permanent Google Sheet with a service account (read-only), matches **both** the registered mobile and the CoinSwitch user ID to the same row, and answers:
@@ -59,13 +59,22 @@ After changing names, brands or colours, regenerate the social-share images and 
   - Completed = FALSE → "Campaign steps not completed".
   - Not found → the client's message: "Your details have been submitted. Verification data may take some time to update. Please check again after 24 hours." with **Check again**. The 24 hours run from the **first** not-found attempt and are never restarted; after that the answer becomes "not found".
   - Sheet or Google unavailable → "temporarily unavailable". This is not a result: it never starts or changes the 24-hour window.
-  - Protection: same-origin JSON only, per-IP rate limits, a 60-second re-check cooldown per record, a per-record lock (no duplicate invites), HMAC-signed tickets (the browser holds only the ticket, never identifiers or results), an audit log of every outcome, and no sheet contents in any response. Records live in Redis (`VERIFY_STORE=redis`); without a store or sheet credentials the form falls back to the normal "request received" flow.
+  - Protection: same-origin JSON only, per-IP rate limits, a 60-second re-check cooldown per record, a per-record lock (no duplicate invites), HMAC-signed tickets (the browser holds only the ticket, never identifiers or results), an audit log of every outcome, and no sheet contents in any response. At most 3 invites per person, and records are deleted after 180 days. Records live in Redis (`VERIFY_STORE=redis`); without a store or sheet credentials the form falls back to the normal "request received" flow.
   - Test locally without credentials: `VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo npm run dev` (rows in `verification.ts`: 9876543210 / CS10001 = TRUE, 9876543211 / CS10002 = FALSE, anything else = not found). Both demo switches are refused when `VERCEL_ENV=production`.
-    - INDmoney's claim flow is unchanged. Upstox uses the same form and manual review.
+- **INDmoney claims** go through WhatsApp (`WHATSAPP` in `links.ts`); the page has no claim form. Upstox uses a claim form with manual review.
 - **ELEFIN claims** go through the Telegram bot in `links.ts` (`telegramClaims`), and the site does not collect them.
 - **Market ticker**: see [MARKET-DATA.md](MARKET-DATA.md).
 - **Live Now / YouTube**: the channel and its public ID are set in `links.ts`. The latest video comes from YouTube's public RSS feed, with no key needed. The section always shows the *published* schedule (Mon–Fri, 8:00–10:30 PM IST). It says "Live now" only when `YOUTUBE_API_KEY` is set and the YouTube API confirms a broadcast.
 - **Analytics**: GA4 loads only when `PUBLIC_GA4_ID` is set and the visitor consents.
+
+## Security
+
+- **Rate limits** (`src/lib/server/rate-limit.ts`): all `/api/*` 300 a minute per IP; forms 5 a minute and 20 an hour per IP, plus 6 an hour and 15 a day per phone or email; CoinSwitch checks 6 a minute and 30 an hour. A blocked request gets HTTP 429 with `Retry-After`. The per-form limits are shared between server instances **only when the Redis credentials are set**; otherwise each instance counts alone.
+- **DDoS**: the code cannot stop a large attack by itself. In the Vercel dashboard, turn on the Firewall's bot protection, add a rate rule for `/api/*`, and set a spend limit.
+- **Headers**: `npm run build` ends with `scripts/security-headers.mjs`, which adds the Content Security Policy and other headers to the Vercel output. Vercel must therefore build with `npm run build`. A new third-party script, frame or image host has to be allowed in that file.
+- **Outside services** (`resilient-fetch.ts`): every call has a timeout and stops for 30 seconds after repeated failures. Telegram invites are never retried automatically, so no duplicate links are created.
+- **Logs**: one JSON line per event, without form contents, tokens or raw IP addresses. Lines with `alert` mark repeated failures; connect them to a Vercel log alert.
+- **`FORM_SECRET`** must be a long random string in production. Without it, automated CoinSwitch verification stays off.
 
 ## Production checklist (environment variables)
 
@@ -79,16 +88,19 @@ Set these in the Vercel environment variables:
 
 ## Tests
 
-Both suites drive the local Chrome through `playwright-core`, against a running dev server. For `e2e`, start it in verification demo mode: `VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo npm run dev`.
+`e2e`, `links` and `qa` drive the local Chrome through `playwright-core`, against a running dev server. For `e2e`, start it with `VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo RATE_LIMIT_MULTIPLIER=100 SUBMIT_LIMIT_PER_HOUR=500 npm run dev`. `RATE_LIMIT_MULTIPLIER` raises the limits for tests and is ignored in production.
 
 ```bash
-npm run e2e                 # flows: forms, storage, errors, CoinSwitch verification (every outcome), navigation, ticker, brand pages, About copy, no-email check
+npm run e2e                 # flows: forms, storage, errors, CoinSwitch verification (every outcome), navigation, ticker, brand pages, About copy
 npm run e2e:parallel        # the same checks in four processes (~45 s). Start the server with SUBMIT_LIMIT_PER_MINUTE=1000 SUBMIT_LIMIT_PER_HOUR=5000 and a fixed FORM_SECRET
 npm run test:verify         # CoinSwitch verification against stand-ins for Google, Telegram and Redis (no server or credentials needed)
+npm run test:security       # controlled abuse tests; starts its own local server, so stop your dev server first
+npm run test:headers        # after npm run build: security headers, CSP, and no secrets in browser files
+npm run links               # every button and link against the official URLs (does not open the outside sites)
 npm run qa                  # all pages × 7 viewports (360–1440): console errors, overflow, links, alt text, headings
 ```
 
-The form rate limit is in memory (5 a minute, 20 an hour per IP). The suite paces itself within a run, but running it more than twice in an hour hits the hourly limit (HTTP 429): restart the dev server between runs.
+Without raised limits, repeated runs hit the hourly form limit (HTTP 429): restart the dev server between runs.
 
 ## Making the next founder site (e.g. Trade with Srujan)
 

@@ -6,39 +6,34 @@
  * "link pending" control that shows a polite notice instead of navigating anywhere.
  * Fill in the real URL and it goes live everywhere.
  *
- * "Confirmed" = supplied by the client for Trade with Ankit.
- * "From MBL"  = the value configured on the Market Breakout Live website, reused because the
- *               brand pages must follow the existing MBL flows (client to confirm before launch).
- *
- * No email address is displayed on this website (client instruction) — do not add one.
+ * All destinations below were supplied by the client (December 2026 link audit) unless a comment says otherwise.
+ * Use them exactly: they carry referral codes. `npm run links` checks every button on the site against this file.
  */
 
 export type LinkValue = string | null;
 
-/** Confirmed: Trade with Ankit YouTube channel. */
-const YOUTUBE = 'https://www.youtube.com/@TradingwithAnkitYT' as LinkValue;
-/** Public channel ID of the same channel (enables the “latest video” card via YouTube's public RSS feed). */
+/** Official YouTube channel: header LIVE button, "Watch live", social icon. */
+const YOUTUBE = 'https://www.youtube.com/@MarketBreakoutLive' as LinkValue;
+/**
+ * Channel whose latest / live video the homepage player shows: Trade with Ankit's own channel (@TradingwithAnkitYT),
+ * where the Gold & Crypto sessions in Hindi are published. Market Breakout Live's ID is UC-QD3_9rXE4PdauiKII3DLg.
+ */
 export const YOUTUBE_CHANNEL_ID = 'UCaARIyBLhmudtWaETJJLBgw';
 
 export const LINKS = {
   youtube: YOUTUBE,
-  /** YouTube redirects /live to the channel's current live stream (or the channel when offline). */
-  youtubeLive: YOUTUBE ? `${YOUTUBE}/live` : null,
-  youtubeSubscribe: YOUTUBE ? `${YOUTUBE}?sub_confirmation=1` : null,
-  youtubeVideos: YOUTUBE ? `${YOUTUBE}/videos` : null,
-
-  /** Confirmed: Trade with Ankit Telegram channel. */
-  telegramChannel: 'https://t.me/tradewankit' as LinkValue,
-  /** Confirmed: free Telegram community (folder of community chats). Used by every "Join Telegram" button. */
+  /** Telegram channel (announcements): "Follow" and the Telegram social icon. */
+  telegramChannel: 'https://t.me/marketbreakoutlive' as LinkValue,
+  /** Free Telegram community (invite to its group chats): every "Join community" / "Join Telegram" button. */
   telegram: 'https://t.me/addlist/P5KUfoiTKA44MDI9' as LinkValue,
-  /** From MBL — Pro Intraday Course (LEMONN step 3). */
+  /** Pro Intraday Course (LEMONN step 3). */
   proCourse: 'https://mbl-trading-course.vercel.app/' as LinkValue,
-  /** From MBL — VIP Trading Club page. Not used now: like MBL, LEMONN step 3 opens the Telegram community. */
+  /** VIP Trading Club (LEMONN step 3). */
   vipClub: 'https://mbl-trading-club.vercel.app/' as LinkValue,
-  /** From MBL — Telegram claim process for ELEFIN Gold & BTC VIP benefits. */
+  /** ELEFIN verification bot: users send it their registered email ID. */
   telegramClaims: 'https://t.me/MBLGoldBot' as LinkValue,
 
-  /** Confirmed: Instagram. */
+  /** Instagram (Ankit's own; not part of the December 2026 list, already live). */
   instagram: 'https://www.instagram.com/ankit_jain__aj/' as LinkValue,
   /** Other socials — shown only once a real URL is supplied. TODO(client). */
   x: null as LinkValue,
@@ -46,36 +41,27 @@ export const LINKS = {
   linkedin: null as LinkValue,
 } as const;
 
-/**
- * WhatsApp support. Number in international format WITHOUT "+" or spaces, e.g. "919800000000".
- * From MBL — the MBL brand-page FAQs and claim help route support queries here.
- * TODO(client): confirm this number for Trade with Ankit, or set to null to hide WhatsApp.
- */
+/** WhatsApp support: `number` in international format without "+", `display` as shown on the site. */
 export const WHATSAPP = {
   number: '917620843618' as string | null,
-  defaultMessage: 'Hi, I have a question (via the Trade with Ankit website).',
+  display: '7620843618',
 };
 
 /**
  * Partner destinations. Use the exact tracked/affiliate URLs supplied by each brand.
- * Upstox, LEMONN, INDmoney, ELEFIN and SHARK Exchange: from MBL (the brand pages follow the MBL flows).
- * TODO(client): CoinSwitch account-opening URL.
+ * TODO(client): CoinSwitch account-opening URL. Until then its buttons say the link is coming soon.
  */
 export const PARTNER_LINKS: Record<string, { accountOpen: LinkValue; terms: LinkValue; website: LinkValue }> = {
   elefin: { accountOpen: 'https://partners.elefin.com/go/mbl', terms: null, website: null },
   'shark-exchange': { accountOpen: 'https://sharkexchange.in/referral?code=MBL', terms: null, website: null },
   coinswitch: { accountOpen: null, terms: null, website: null },
-  // Supplied by the client; resolves to upstox.com with Ankit's campaign tag.
+  // Supplied earlier; opens Upstox's account page with Ankit's campaign tag (Influencerfno_AnkitJain).
   upstox: { accountOpen: 'https://infperf.onelink.me/1W2f/98nws57q', terms: null, website: null },
   lemonn: { accountOpen: 'https://lemonn.co.in/affiliate-deeplink?data=um2yb4', terms: null, website: null },
   ind: { accountOpen: 'https://indmoney.onelink.me/RmHC/8hntpyma', terms: null, website: null },
 };
 
-export function whatsappHref(message?: string): LinkValue {
-  if (!WHATSAPP.number) return null;
-  const text = encodeURIComponent(message ?? WHATSAPP.defaultMessage);
-  return `https://wa.me/${WHATSAPP.number}?text=${text}`;
-}
+export const whatsappHref = (): LinkValue => (WHATSAPP.number ? `https://wa.me/${WHATSAPP.number}` : null);
 
 /** Social channels to display (only those with a real URL). */
 export function confirmedSocials() {
@@ -89,3 +75,6 @@ export function confirmedSocials() {
   ];
   return all.filter((s) => !!s.href) as { id: string; label: string; href: string }[];
 }
+
+/** Profiles that belong to Trade with Ankit / Ankit Jain, for search engines ("sameAs"). MBL's channels are not. */
+export const OWN_PROFILES = [LINKS.instagram, `https://www.youtube.com/channel/${YOUTUBE_CHANNEL_ID}`].filter((x): x is string => !!x);

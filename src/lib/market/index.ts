@@ -1,5 +1,6 @@
 import { MARKET_SYMBOLS, MARKET_TTL, type MarketGroup } from '../../config/market';
 import { env } from '../env';
+import { singleFlight } from '../server/resilient-fetch';
 import { binance, goldApi, kraken, twelveDataGlobal } from './providers';
 import { metalsOpen, usSessionOpen } from './session';
 import type { GroupMeta, MarketProvider, MarketSnapshot, Quote } from './types';
@@ -61,10 +62,10 @@ async function refreshGroup(group: MarketGroup): Promise<GroupMeta> {
   return meta;
 }
 
-export async function getMarketSnapshot(): Promise<MarketSnapshot> {
+export const getMarketSnapshot = singleFlight(async (): Promise<MarketSnapshot> => {
   const groups = await Promise.all([...new Set(MARKET_SYMBOLS.map((s) => s.group))].map(refreshGroup));
   return {
     quotes: MARKET_SYMBOLS.map((s) => lastGood.get(s.id) ?? { id: s.id, price: null, change: null, changePct: null, asOf: null }),
     groups,
   };
-}
+});

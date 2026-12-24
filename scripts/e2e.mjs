@@ -3,12 +3,12 @@
  * server-confirmed success, storage, error states, homepage structure (Gold & Crypto first),
  * navigation, brand-page flows and links, About page, offers page.
  * Run against a live dev server (file storage driver) started in verification DEMO mode:
- *   VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo SUBMIT_LIMIT_PER_HOUR=500 npm run dev   then   node scripts/e2e.mjs [baseUrl]
+ *   VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo RATE_LIMIT_MULTIPLIER=100 SUBMIT_LIMIT_PER_HOUR=500 npm run dev   then   node scripts/e2e.mjs [baseUrl]
  *   (the suite makes ~25 real submissions; the default 20/hour per-IP limit would block reruns)
  */
 import { chromium } from 'playwright-core';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { isLiveNow } from '../src/lib/campaigns.ts';
+import { effectiveStatus } from '../src/lib/campaigns.ts';
 
 const base = (process.argv[2] || 'http://localhost:4321').replace(/\/$/, '');
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => existsSync(p));
@@ -39,7 +39,6 @@ const run = (block) => (block - 1) % parts === part - 1;
 /* 1. Claim forms: empty submit → errors; valid → server-confirmed success + stored */
 if (run(1)) for (const t of [
   { slug: 'upstox', form: 'upstox-claim', prefix: 'TWA-UPX-', fill: async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('9876543210'); await f.locator('[data-copy-from]').check(); await f.locator('[name=accountId]').fill('UP-123456'); await f.locator('[name=consent]').check(); } },
-  { slug: 'ind', form: 'ind-claim', prefix: 'TWA-IND-', fill: async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('9876543210'); await f.locator('[data-copy-from]').check(); await f.locator('[name=accountId]').fill('IND-123456'); await f.locator('[name=consent]').check(); } },
 ]) {
   const page = await newPage({ viewport: { width: 393, height: 852 } });
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
@@ -242,7 +241,7 @@ if (run(4)) {
   const bad = await post('coinswitch-claim', { fullName: ' ', mobile: '98765abcde', registeredMobile: '987654321', accountId: 'has space', consent: false });
   const be = (await bad.json()).errors ?? {};
   check('API: invalid payload → 422 with per-field errors', bad.status() === 422 && be.fullName && /numbers only/.test(be.mobile ?? '') && /exactly 10 digits/.test(be.registeredMobile ?? '') && /spaces/.test(be.accountId ?? '') && be.consent, JSON.stringify(be));
-  const bad2 = await post('ind-claim', { fullName: 'Test Trader', mobile: '+919876543210', registeredMobile: '98765432101', consent: true });
+  const bad2 = await post('upstox-claim', { fullName: 'Test Trader', mobile: '+919876543210', registeredMobile: '98765432101', consent: true });
   const be2 = (await bad2.json()).errors ?? {};
   check('API: +91 prefix / 11 digits rejected server-side', bad2.status() === 422 && be2.mobile && be2.registeredMobile, JSON.stringify(be2));
   const bad3 = await post('contact', { name: 'Test User', email: 'not-an-email@', topic: 'offers', message: 'short', consent: true });
@@ -252,11 +251,11 @@ if (run(4)) {
   check('API: message over 2000 characters rejected', bad4.status() === 422 && /2000/.test((await bad4.json()).errors?.message ?? ''));
   const bad5 = await post('constructor', {});
   check('API: unknown form id rejected', bad5.status() === 400, String(bad5.status()));
-  const okVals = { fullName: '  Test   Trader ', mobile: '9812345670', registeredMobile: '9812345670', accountId: `IND-${Date.now().toString(36)}`, consent: true };
-  const ok1 = await post('ind-claim', okVals, { idempotencyKey: `k-${Date.now()}-a` });
+  const okVals = { fullName: '  Test   Trader ', mobile: '9812345670', registeredMobile: '9812345670', accountId: `UPX-${Date.now().toString(36)}`, consent: true };
+  const ok1 = await post('upstox-claim', okVals, { idempotencyKey: `k-${Date.now()}-a` });
   const j1 = await ok1.json();
-  check('API: valid claim stored with trimmed values', ok1.status() === 200 && stored('ind-claim', j1.reference)?.values?.fullName === 'Test Trader', JSON.stringify(j1));
-  const ok2 = await post('ind-claim', okVals, { idempotencyKey: `k-${Date.now()}-b` });
+  check('API: valid claim stored with trimmed values', ok1.status() === 200 && stored('upstox-claim', j1.reference)?.values?.fullName === 'Test Trader', JSON.stringify(j1));
+  const ok2 = await post('upstox-claim', okVals, { idempotencyKey: `k-${Date.now()}-b` });
   const j2 = await ok2.json();
   check('API: identical resubmission → same reference, no second record', j2.reference === j1.reference && j2.duplicate === true, `${j1.reference} / ${j2.reference}`);
   await ctx.close();
@@ -322,7 +321,7 @@ if (run(6)) {
     const bx = await tl.boundingBox();
     const y = Math.round(bx.y + bx.height / 2), x0 = Math.round(bx.width * 0.85);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
-    for (let i = 1; i <= 12; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 22, y }] });
+    for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 22, y }] }); await page.waitForTimeout(16); } // a finger, not a jump
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForTimeout(700);
   };
@@ -365,12 +364,12 @@ if (run(6)) {
   check('Mobile offers: switch back to Gold & Crypto', (await page.locator('#gold-crypto-offers').isVisible()) && (await page.locator('#indian-markets').isHidden()));
   await page.evaluate(() => scrollTo(0, 0));
   const gone = await page.evaluate(() => { const a = document.getElementById('live').getBoundingClientRect(), b = document.querySelector('.community').getBoundingClientRect(); return { shown: [...document.querySelectorAll('#offers, main [data-campaign]')].filter((e) => e.getClientRects().length).length, gap: Math.round(b.top - a.bottom) }; });
-  check('Home: Offers & Giveaways hidden while no campaign is live, no gap left', gone.shown === 0 && gone.gap === 0 && !/Offers & Giveaways/.test(await page.locator('main').innerText()), JSON.stringify(gone));
+  check('Home: Contest & Giveaways hidden while no contest is live, no gap left', gone.shown === 0 && gone.gap === 0 && !/(Offers|Contest) & Giveaways/.test(await page.locator('main').innerText()), JSON.stringify(gone));
   const T = Date.parse('2027-01-15T12:00:00+05:30');
-  const lv = (status, startDate, endDate) => isLiveNow({ status, startDate, endDate }, T);
-  check('Campaign rule: only dated, running campaigns are live on the homepage',
+  const lv = (status, startDate, endDate) => effectiveStatus({ status, startDate, endDate }, T) === 'live';
+  check('Contest rule: only running contests are live',
     lv('live', '2027-01-10T00:00:00+05:30', '2027-01-20T00:00:00+05:30') && lv('upcoming', '2027-01-10T00:00:00+05:30', null) && lv('live', null, '2027-01-20T00:00:00+05:30') &&
-    !lv('live', null, null) && !lv('live', '2027-01-16T00:00:00+05:30', null) && !lv('live', '2027-01-01T00:00:00+05:30', '2027-01-14T00:00:00+05:30') && !lv('completed', '2027-01-10T00:00:00+05:30', '2027-01-20T00:00:00+05:30'));
+    lv('live', null, null) && !lv('live', '2027-01-16T00:00:00+05:30', null) && !lv('live', '2027-01-01T00:00:00+05:30', '2027-01-14T00:00:00+05:30') && !lv('completed', '2027-01-10T00:00:00+05:30', '2027-01-20T00:00:00+05:30'));
   const tagText = ((await page.locator('#live [data-state-tag]').textContent()) ?? '').trim();
   check('Home: Live Now never claims “live” without the API (shows schedule or latest video)', !/live now/i.test(tagText) && (await page.locator('#live iframe').count()) === 0, tagText);
   check('Home: published schedule shown (Monday to Friday, 8:00 PM – 10:30 PM IST)', /Monday to Friday/.test(await page.locator('#live').innerText()) && /8:00 PM – 10:30 PM/.test(await page.locator('#live').innerText()) && /Monday to Friday,\s*8:00 PM – 10:30 PM IST/.test(await page.locator('.hero').innerText()) && /LIVE · 8:00–10:30 PM/.test(await page.locator('.hero .rail').innerText()));
@@ -383,7 +382,7 @@ if (run(6)) {
   check('Home: live section has Watch on YouTube + Join Telegram', (await page.locator('#live a', { hasText: /Watch on YouTube|Watch live/i }).count()) >= 1 && (await page.locator('#live a', { hasText: 'Join Telegram' }).count()) === 1);
   check('Home: hero positioning', /Gold & Crypto Live Trading in Hindi/.test((await page.locator('h1').innerText()).replace(/\s+/g, ' ')) && /Understand the market\. Follow the levels\. Learn the reasoning\./.test(await page.locator('.hero').innerText()));
   const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  for (const [label, url] of [['YouTube', 'https://www.youtube.com/@TradingwithAnkitYT'], ['Telegram channel', 'https://t.me/tradewankit'], ['Telegram community', 'https://t.me/addlist/P5KUfoiTKA44MDI9'], ['Instagram', 'https://www.instagram.com/ankit_jain__aj/']])
+  for (const [label, url] of [['YouTube', 'https://www.youtube.com/@MarketBreakoutLive'], ['Telegram channel', 'https://t.me/marketbreakoutlive'], ['Telegram community', 'https://t.me/addlist/P5KUfoiTKA44MDI9'], ['Instagram', 'https://www.instagram.com/ankit_jain__aj/']])
     check(`Home: ${label} link configured`, hrefs.some((h) => h?.startsWith(url)));
   check('Footer: SEBI / educational disclaimer visible', /not a SEBI-registered investment adviser/.test(await page.locator('footer').innerText()));
   check('Home: community heading + Telegram link', /Trade together\. Grow together\./.test(await page.locator('.community h2').innerText()) && /t\.me\//.test((await page.locator('.community .btn').getAttribute('href')) ?? ''));
@@ -415,10 +414,10 @@ if (run(6)) {
   await page.waitForTimeout(500);
   check('Bottom bar: scrolls to Gold & Crypto', Math.abs(await page.evaluate(() => document.getElementById('gold-crypto').getBoundingClientRect().top)) < 120);
   const live = await page.locator('.site-header .hcta').evaluate((e) => ({ href: e.getAttribute('href'), target: e.target, text: e.textContent.trim() }));
-  check('Header: LIVE opens the YouTube channel in a new tab', live.href === 'https://www.youtube.com/@TradingwithAnkitYT' && live.target === '_blank' && /^LIVE/.test(live.text), JSON.stringify(live));
+  check('Header: LIVE opens the YouTube channel in a new tab', live.href === 'https://www.youtube.com/@MarketBreakoutLive' && live.target === '_blank' && /^LIVE/.test(live.text), JSON.stringify(live));
   await page.locator('[data-drawer-open]').click();
   const nav = (await page.locator('[data-drawer] .drawer__link').allTextContents()).map((t) => t.trim());
-  check('Mobile nav: Home · Offers & Giveaways · Gold & Crypto · Indian Markets · About · Contact', nav.join('|') === 'Home|Offers & Giveaways|Gold & Crypto|Indian Markets|About|Contact', nav.join('|'));
+  check('Mobile nav: Home · Contest & Giveaways · Gold & Crypto · Indian Markets · About · Contact', nav.join('|') === 'Home|Contest & Giveaways|Gold & Crypto|Indian Markets|About|Contact', nav.join('|'));
   await page.locator('[data-drawer] [data-menu-toggle]').first().click();
   await page.waitForTimeout(400);
   const dl = await page.locator('[data-drawer] #dmenu-gold-crypto a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
@@ -495,11 +494,11 @@ if (run(9)) {
 const REFERRAL = /Trade with Ankit, or Market Breakout Live \(MBL\)/;
 const BRANDS = {
   coinswitch: { steps: 3, account: null, form: 'coinswitch-claim', faq: true, text: [/Gold & Crypto Trading Course/, /US Stocks VIP Club/, /MRR Indicator/, /Verify & unlock VIP access/, /check again after 24 hours/i] },
-  elefin: { steps: 3, account: /partners\.elefin\.com/, extra: [['@MBLGoldBot', /t\.me\/MBLGoldBot/]], text: [/minimum deposit of \$50/, /Partner code: mbl/, /account opened through the link on this page/] },
+  elefin: { steps: 3, account: /partners\.elefin\.com/, extra: [['@MBLGoldBot', /t\.me\/MBLGoldBot/]], text: [/message our Telegram bot with your registered email ID to claim your benefits/, /minimum deposit of \$50/, /Partner code: mbl/, /account opened through the link on this page/] },
   'shark-exchange': { steps: 2, account: /sharkexchange\.in/, form: 'shark-claim', text: [/complete your first trade/i, /We reply within 48 hours/] },
   upstox: { steps: 3, account: /infperf\.onelink\.me\/1W2f\/98nws57q/, form: 'upstox-claim', faq: true, noPoster: true, text: [/Complete your first F&O trade on Upstox/, /Search MRR in the indicator tab on Upstox/] },
-  lemonn: { steps: 3, account: /lemonn\.co\.in/, extra: [['Join the VIP Club', /t\.me\/addlist\//], ['Pro Intraday Course', /mbl-trading-course\.vercel\.app/]], faq: true, text: [/Complete your first F&O trade on LEMONN/, /Search MRR in the indicator tab on LEMONN/] },
-  ind: { steps: 3, account: /indmoney\.onelink\.me/, form: 'ind-claim', faq: true, text: [/Complete your first F&O trade on INDmoney/, /Search MRR in the indicator tab on INDmoney/] },
+  lemonn: { steps: 3, account: /lemonn\.co\.in/, extra: [['Join VIP Trading Club', /^https:\/\/mbl-trading-club\.vercel\.app\/$/], ['Pro Intraday Course', /mbl-trading-course\.vercel\.app/]], faq: true, text: [/Complete your first F&O trade on LEMONN/, /Search MRR in the indicator tab on LEMONN/] },
+  ind: { steps: 3, account: /indmoney\.onelink\.me/, extra: [['Message us on WhatsApp', /^https:\/\/wa\.me\/917620843618$/]], faq: true, text: [/Complete your first F&O trade on INDmoney/, /Search MRR in the indicator tab on INDmoney/, /If you have opened your account through our INDmoney link, message us on WhatsApp to claim your benefits\./, /7620843618/] },
 };
 if (run(10)) for (const [slug, b] of Object.entries(BRANDS)) {
   const page = await newPage({ viewport: { width: 1440, height: 900 } });
@@ -576,18 +575,10 @@ if (run(12)) {
   await page.goto(`${base}/contact`, { waitUntil: 'networkidle' });
   check('Contact: no "Good to know" FAQ (page or structured data)', (await page.locator('.faq__item').count()) === 0 && !/Good to know|FAQPage/i.test(await page.content()) && (await page.locator('.way').count()) === 5 && (await page.locator('form[data-form=contact]').count()) === 1);
   await page.goto(`${base}/offers`, { waitUntil: 'networkidle' });
-  const op = await page.locator('[data-group="current"] [data-campaign] .poster img').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${e.getAttribute('src')}@${(r.width / r.height).toFixed(2)}`; }));
-  check('Offers: five poster campaigns, each whole and square', op.length === 5 && new Set(op).size === 5 && op.every((s) => s.endsWith('@1.00')), op.join());
-  const oo = await page.locator('[data-group="current"] [data-campaign]').evaluateAll((els) => els.map((e) => e.dataset.partner));
-  check('Offers: brand order', oo.join() === 'coinswitch,elefin,shark-exchange,upstox,lemonn,ind', oo.join());
-  check('Offers: every offer explains how to qualify', (await page.locator('.campaign__how').count()) === 6);
-  check('Offers: undated campaigns never claim "Live now"; empty groups hidden', !/live now|coming up|previous giveaways/i.test(await page.locator('main').innerText()));
-  check('Offers: Upstox shows its logo, no invented poster', (await page.locator('#offer-upstox-first-trade .campaign__logo img').getAttribute('src')) === '/brands/upstox.png');
-  await page.locator('[data-poster]').first().click();
-  check('Offers: poster opens full size', (await page.locator('[data-media-modal][open] img').count()) === 1);
-  await page.keyboard.press('Escape');
-  await page.goto(`${base}/offers?offers=empty`, { waitUntil: 'networkidle' });
-  check('Offers: empty state', await page.locator('[data-group-empty]').isVisible());
+  const ct = await page.locator('main').innerText();
+  check('Contests: empty state with the agreed wording', /No Live Contests Right Now/.test(ct.replace(/\s+/g, ' ')) && /Stay connected for upcoming contests and giveaways\./.test(ct) && (await page.locator('[data-contests-empty]').isVisible()));
+  check('Contests: no contest, brand offer or poster shown', (await page.locator('main [data-campaign], main .poster, main [data-group], main img').count()) === 0 && !/coinswitch|elefin|shark|upstox|lemonn|indmoney|current offers|coming up|previous/i.test(ct));
+  check('Contests: title and heading renamed', /^Contest & Giveaways \|/.test(await page.title()) && /Contest & Giveaways/.test((await page.locator('h1').innerText()).replace(/\s+/g, ' ')));
   await page.close();
 }
 
@@ -641,6 +632,7 @@ if (run(16)) {
     const meta = await page.evaluate(() => [...document.querySelectorAll('meta[content]')].map((m) => m.content).join(' ') + ' ' + document.title);
     check(`${path}: no "Cryptocurrency" in visible copy or metadata`, !/cryptocurrenc/i.test(txt + meta));
     check(`${path}: no "Logo TBC" placeholder`, !/logo tbc/i.test(txt));
+    check(`${path}: old name "Offers & Giveaways" gone`, !/offers\s*(&amp;|&|and)\s*(<em>)?giveaways/i.test(await page.content()));
   }
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   const hl = page.locator('.site-header .logo__img').first();

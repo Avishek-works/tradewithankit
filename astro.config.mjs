@@ -15,7 +15,8 @@ export default defineConfig({
   // API routes (forms, market data) opt out with `export const prerender = false`
   // and are served as Vercel serverless functions.
   output: 'static',
-  adapter: vercel(),
+  // API functions stop after 30 s, so a hanging request cannot run (and cost) for minutes.
+  adapter: vercel({ maxDuration: 30 }),
   trailingSlash: 'never',
   build: { format: 'file' },
   compressHTML: true,

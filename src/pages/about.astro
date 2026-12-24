@@ -8,7 +8,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FOUNDER } from '../config/founder';
 import { SITE, AVAIL_OFFERS_HREF } from '../config/site';
-import { LINKS, confirmedSocials } from '../config/links';
+import { LINKS, OWN_PROFILES, confirmedSocials } from '../config/links';
 import { EDU_DISCLAIMER } from '../config/legal';
 import { breadcrumbLd, absolute } from '../lib/seo';
 import Cta from '../components/Cta.astro';
@@ -28,7 +28,7 @@ const ld = [
       '@type': 'Person',
       name: FOUNDER.name,
       jobTitle: A.title,
-      sameAs: socials.map((s) => s.href),
+      sameAs: OWN_PROFILES,
       ...(photo ? { image: absolute(photo.src, Astro.site) } : {}),
     },
   },

@@ -16,10 +16,10 @@ Tick each item as it is supplied.
 | ☑ | LEMONN campaign poster | Supplied (1254×1254) | `brand-source/poster-lemonn.png` → `public/posters/lemonn-poster.webp` |
 | ☑ | INDmoney campaign poster | Supplied (1254×1254) | `brand-source/poster-ind.png` → `public/posters/ind-poster.webp` |
 | ☑ | CoinSwitch logo | Supplied (dark-background wordmark, 200×53 px). Original in `brand-source/` | Used on the offer card, campaign page and menus. Optional: a larger or SVG copy of the same dark version would look crisper on high-density screens. |
-| ☐ | Upstox campaign poster | 1254×1254 | `POSTERS.upstox` in `src/config/assets.ts` (steps are in the comment there). Until then its page has no poster section and /offers shows its logo. |
+| ☐ | Upstox campaign poster | 1254×1254 | `POSTERS.upstox` in `src/config/assets.ts` (steps are in the comment there). Until then its page has no poster section. |
 | ☐ | Complete LEMONN logo | The current file is cropped, so only the fruit mark is used | `public/brands/lemonn.png` |
 | ☐ | Replacement logos for ELEFIN, SHARK Exchange and INDmoney (optional) | Same file names | The current files come from the MBL website |
-| ☐ | Campaign start and end dates, and any past giveaways | — | `src/data/campaigns.ts`. Without dates an offer shows as "Current offer" on /offers, never "Live now", and the homepage Offers & Giveaways section stays hidden. Photos and videos: `src/data/highlights.ts` (gallery hidden while empty). |
+| ☐ | Future contests (with dates), and any past giveaways | — | `src/data/campaigns.ts`. Add a contest only when it is real. Until then /offers shows "No Live Contests Right Now" and the homepage section stays hidden. Photos and videos: `src/data/highlights.ts` (gallery hidden while empty). |
 
 To replace a poster, overwrite the file in `brand-source/` and run `npm run brand`.
 
@@ -29,7 +29,7 @@ To replace a poster, overwrite the file in `brand-source/` and run `npm run bran
 |---|---|---|
 | ☐ | CoinSwitch account-opening URL | `PARTNER_LINKS.coinswitch` in `src/config/links.ts`. Until then the button shows a "coming soon" notice. |
 | ☐ | CoinSwitch: confirm the benefits and steps (taken from the poster), offer dates and the affiliate arrangement | `src/config/partners.ts` (CoinSwitch entry) |
-| ☐ | Upstox: confirm the MRR indicator is available on its chart, and who reviews its claims. MBL verifies Upstox automatically; this site uses the INDmoney-style manual review | `src/config/partners.ts`, `definitions.ts` |
+| ☐ | Upstox: confirm the MRR indicator is available on its chart, and who reviews its claims. MBL verifies Upstox automatically; this site uses manual review | `src/config/partners.ts`, `definitions.ts` |
 | ☑ | CoinSwitch user ID field | Now **required**: verification matches registered mobile + user ID to the same sheet row. |
 | ☐ | Final offer values, eligibility and dates for ELEFIN, SHARK Exchange, LEMONN and INDmoney | These follow MBL's pages. Update them when MBL's are updated. |
 | ☐ | Platforms' regulatory status and registrations | Placeholders in each brand's disclosures (to be provided by the platforms) |
@@ -70,9 +70,11 @@ The code is complete and tested with demo data. It switches on when these are su
 
 | ☐ | Item | Where |
 |---|---|---|
-| ☐ | Confirm the WhatsApp support number. It comes from MBL (`917620843618`) because MBL's FAQs and claim help refer to WhatsApp. | `WHATSAPP` in `links.ts`. Set it to `null` to hide WhatsApp everywhere. |
+| ☑ | WhatsApp support number | Confirmed: 7620843618. INDmoney claims also use it. |
+| ☐ | Confirm the homepage player: it shows Ankit's own channel's latest video, while every YouTube button opens Market Breakout Live | `YOUTUBE_CHANNEL_ID` in `links.ts` |
+| ☐ | Open these three links once on a phone; the development network blocks them: VIP Trading Club, Pro Intraday Course, ELEFIN account | `links.ts` |
 | ☐ | Additional social links (X, Facebook, LinkedIn…) | `LINKS` in `links.ts`. A link appears once its URL is set. |
-| — | Email | **Not displayed, by instruction.** Do not add one. |
+| ☐ | Official support email | `SUPPORT_EMAIL` in `src/config/site.ts`. Nothing is shown until it is set. |
 
 ## Legal and launch
 
@@ -85,6 +87,10 @@ The code is complete and tested with demo data. It switches on when these are su
 | ☐ | Production domain | `PUBLIC_SITE_URL` |
 | ☐ | Form secret and submission storage: webhook to the existing MBL backend | `FORM_SECRET`, `SUBMISSIONS_DRIVER=webhook`, `SUBMISSIONS_WEBHOOK_URL`, `SUBMISSIONS_WEBHOOK_SECRET` |
 | ☑ | Gold/Silver prices | Keyless (gold-api.com). No key needed. |
+| ☐ | Redis credentials in production: they also power the shared rate limits | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
+| ☐ | Vercel dashboard: Firewall bot protection, a rate rule for `/api/*`, a spend limit, log alerts | Vercel project settings |
+| ☐ | Confirm: records kept 180 days, at most 3 invites per person, 6 claims an hour per phone or email | `src/config/verification.ts`, `src/pages/api/submit.ts` |
+| ☐ | Access check: the Google Sheet is shared only with the service account (Viewer) and the team; Redis backups are on | Google and Upstash accounts |
 | ☐ | Optional: YouTube Data API key for real "Live now" detection | `YOUTUBE_API_KEY`. Without it, the site shows the published schedule and the latest video, and never claims a stream is live. |
 | ☐ | Optional: Cloudflare Turnstile and GA4 | See `.env.example` |
 | ☐ | Before launch: replace every remaining `[[…]]`, then set `showDraftMarkers: false` | `src/config/site.ts` |

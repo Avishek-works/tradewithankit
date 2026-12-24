@@ -9,7 +9,7 @@
 
 import { SITE } from '../../config/site';
 
-export type FormId = 'contact' | 'upstox-claim' | 'ind-claim' | 'shark-claim' | 'coinswitch-claim';
+export type FormId = 'contact' | 'upstox-claim' | 'shark-claim' | 'coinswitch-claim';
 export type Rule = 'name' | 'indianMobile' | 'email' | 'accountId' | 'txRef' | 'text' | 'message';
 
 export interface FieldDef {
@@ -74,7 +74,6 @@ export const FORMS: Record<FormId, FormDef> = {
     },
   },
 
-  // Same form and manual review as INDmoney.
   'upstox-claim': {
     id: 'upstox-claim',
     partner: 'upstox',
@@ -103,35 +102,7 @@ export const FORMS: Record<FormId, FormDef> = {
     },
   },
 
-  'ind-claim': {
-    id: 'ind-claim',
-    partner: 'ind',
-    submitLabel: 'Submit request',
-    fields: [
-      { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, hint: 'As per your INDmoney account.', span: 'full' },
-      { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'numeric', placeholder: '10-digit mobile number', maxLength: 10, span: 'half' },
-      {
-        name: 'registeredMobile',
-        label: 'Registered mobile (INDmoney)',
-        type: 'tel',
-        required: true,
-        rule: 'indianMobile',
-        inputmode: 'numeric',
-        placeholder: '10-digit mobile number',
-        maxLength: 10,
-        span: 'half',
-        copyFrom: { field: 'mobile', label: 'Same as above' },
-      },
-      { name: 'accountId', label: 'INDmoney client / account ID', type: 'text', rule: 'accountId', maxLength: 40, hint: 'Optional — in your INDmoney app profile.', span: 'full' },
-      { name: 'consent', label: CONSENT_CLAIM('INDmoney'), type: 'checkbox', required: true, span: 'full' },
-    ],
-    success: {
-      title: 'Request received!',
-      message: 'Congratulations! Your request has been received. Our team will review it and get back to you within 48 hours.',
-    },
-  },
-
-  // Follows the INDmoney claim form (brief: CoinSwitch uses the INDmoney approach). Only what is
+  // Same shape as the Upstox form. Only what is
   // needed to match the account: name, contact mobile, CoinSwitch-registered mobile, optional user ID.
   'coinswitch-claim': {
     id: 'coinswitch-claim',

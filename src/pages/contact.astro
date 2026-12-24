@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { LINKS, whatsappHref } from '../config/links';
-import { SITE, SUPPORT_HOURS } from '../config/site';
+import { LINKS, WHATSAPP, whatsappHref } from '../config/links';
+import { SITE, SUPPORT_EMAIL, SUPPORT_HOURS } from '../config/site';
 import { FOUNDER } from '../config/founder';
 import { breadcrumbLd } from '../lib/seo';
 import Form from '../components/Form.astro';
@@ -39,7 +39,7 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
             <div class="way__text">
               <p class="label">Fastest</p>
               <h2 class="way__name">WhatsApp</h2>
-              <p>Offers, account help and claim status.</p>
+              <p>{WHATSAPP.display} · Offers, account help and claim status.</p>
             </div>
             <Cta href={whatsappHref()} variant="green" size="sm" icon="arrow-up-right" pendingLabel="WhatsApp support" track="whatsapp_click" trackData={{ location: 'contact_page' }}>Chat now</Cta>
           </li>
@@ -66,7 +66,7 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
             <div class="way__text">
               <p class="label">Updates</p>
               <h2 class="way__name">Telegram channel</h2>
-              <p>Announcements from Trade with Ankit.</p>
+              <p>Announcements from Market Breakout Live.</p>
             </div>
             <Cta href={LINKS.telegramChannel} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="The Telegram channel link" track="telegram_channel_click" trackData={{ location: 'contact_page' }}>Follow</Cta>
           </li>
@@ -82,6 +82,7 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
         </ul>
 
         <dl class="hours">
+          {SUPPORT_EMAIL && <div><dt>Email</dt><dd><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></dd></div>}
           <div><dt>Support hours</dt><dd>{SUPPORT_HOURS}</dd></div>
           <div><dt>Claim requests</dt><dd>Reviewed within 48 hours</dd></div>
         </dl>

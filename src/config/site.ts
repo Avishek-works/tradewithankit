@@ -29,6 +29,12 @@ export const SITE = {
 /** Single source for support hours — used on Contact, Footer and brand FAQs. */
 export const SUPPORT_HOURS = 'Monday – Friday, 9 AM – 9 PM IST';
 
+/**
+ * Public support email. Shown on the Contact page and in the footer as soon as it is set.
+ * TODO(client): supply a working, monitored address. null = nothing is shown (never publish a guess).
+ */
+export const SUPPORT_EMAIL: string | null = null;
+
 export type NavItem = {
   label: string;
   href: string;
@@ -41,7 +47,7 @@ export type NavItem = {
 /** Primary navigation — kept short on purpose. Gold & Crypto comes first: it is the focus of this site. */
 export const NAV: NavItem[] = [
   { label: 'Home', href: '/' },
-  { label: 'Offers & Giveaways', href: '/offers' },
+  { label: 'Contest & Giveaways', href: '/offers' },
   {
     label: 'Gold & Crypto',
     href: '/#gold-crypto',

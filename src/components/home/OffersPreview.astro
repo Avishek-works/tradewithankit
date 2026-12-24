@@ -1,20 +1,21 @@
 ---
 /**
- * Homepage "Offers & Giveaways": ONE featured live campaign, then any other live campaigns as a row of posters.
+ * Homepage "Contest & Giveaways": ONE featured live campaign, then any other live campaigns as a row of posters.
  * Driven by src/data/campaigns.ts: with no live campaign the whole section is hidden (heading, cards and spacing).
  * A scheduled campaign is rendered hidden, and the browser re-checks the dates, so the section appears when it
  * starts and disappears when it ends without a rebuild.
  */
 import { CAMPAIGNS } from '../../data/campaigns';
-import { effectiveStatus, isLiveNow } from '../../lib/campaigns';
+import { effectiveStatus } from '../../lib/campaigns';
 import { getPartner } from '../../config/partners';
 import CampaignCard from './CampaignCard.astro';
 import PosterArt from '../PosterArt.astro';
 
 const now = Date.now();
-/** Live now, or scheduled to go live later. Standing offers and ended campaigns are never rendered here. */
+/** Live now, or scheduled to go live later. Ended contests are never rendered here. */
 const items = CAMPAIGNS.filter((c) => c.visible !== false)
-  .map((c) => ({ c, status: effectiveStatus(c, now), live: isLiveNow(c, now) }))
+  .map((c) => ({ c, status: effectiveStatus(c, now) }))
+  .map((x) => ({ ...x, live: x.status === 'live' }))
   .filter((x) => x.live || (x.status === 'upcoming' && x.c.startDate));
 const pick = items.find((x) => x.live)?.c.id;
 const rail = items.filter(({ c }) => c.poster?.src && c.cta.href.startsWith('/'));
@@ -25,14 +26,14 @@ const inRail = (x: (typeof items)[number]) => x.live && x.c.id !== pick;
 <section id="offers" class="section section--tight offers" aria-labelledby="offers-title" data-offers-section hidden={!pick}>
   <div class="container">
     <header class="offers__head">
-      <h2 id="offers-title" class="display-m">Offers &amp; <em>Giveaways</em></h2>
+      <h2 id="offers-title" class="display-m">Contest &amp; <em>Giveaways</em></h2>
       <a class="link-line" href="/offers" data-track="view_all_offers_click" data-track-location="home_offers">View all <span aria-hidden="true">→</span></a>
     </header>
 
     <div data-campaigns data-mode="featured">
       {items.map(({ c, status }, i) => <CampaignCard campaign={c} status={status} hidden={c.id !== pick} index={i} />)}
 
-      <ul class="prail" role="list" aria-label="More offers" data-rail hidden={!rail.some(inRail)}>
+      <ul class="prail" role="list" aria-label="More contests" data-rail hidden={!rail.some(inRail)}>
         {rail.map((x) => (
           <li data-rail-for={x.c.id} hidden={!inRail(x)}>
             <a class="prail__link" href={x.c.cta.href} data-track="campaign_cta_click" data-track-campaign-id={x.c.id} data-track-partner={x.c.partner ?? ''}>
