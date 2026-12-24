@@ -18,7 +18,7 @@ const ranked = CAMPAIGNS.filter((c) => c.visible !== false)
   .map((c, i) => ({ c, i, status: effectiveStatus(c, now) }))
   .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.i - b.i);
 const pick = ranked[0]?.c.id;
-const rail = ranked.filter(({ c }) => c.poster.src && c.cta.href.startsWith('/'));
+const rail = ranked.filter(({ c }) => c.poster?.src && c.cta.href.startsWith('/'));
 const inRail = (x: (typeof ranked)[number]) => x.c.id !== pick && x.status !== 'completed';
 ---
 
@@ -36,7 +36,7 @@ const inRail = (x: (typeof ranked)[number]) => x.c.id !== pick && x.status !== '
         {rail.map((x) => (
           <li data-rail-for={x.c.id} hidden={!inRail(x)}>
             <a class="prail__link" href={x.c.cta.href} data-track="campaign_cta_click" data-track-campaign-id={x.c.id} data-track-partner={x.c.partner ?? ''}>
-              <PosterArt src={x.c.poster.src} srcset={x.c.poster.srcset} sizes="(max-width: 899px) 78vw, 290px" ratio="1/1" alt={x.c.poster.alt} title={x.c.title} />
+              <PosterArt src={x.c.poster!.src} srcset={x.c.poster!.srcset} sizes="(max-width: 899px) 78vw, 290px" ratio="1/1" alt={x.c.poster!.alt} title={x.c.title} />
               <span class="prail__cap"><span>{x.c.partner ? getPartner(x.c.partner)?.name : x.c.title}</span><span aria-hidden="true">→</span></span>
             </a>
           </li>

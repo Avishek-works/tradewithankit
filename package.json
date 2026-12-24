@@ -12,6 +12,8 @@
     "brand": "node scripts/brand-assets.mjs",
     "qa": "node scripts/qa.mjs",
     "e2e": "node scripts/e2e.mjs",
+    "e2e:parallel": "node scripts/e2e-parallel.mjs",
+    "test:verify": "node scripts/test-verification.mjs",
     "placeholders": "node scripts/generate-placeholders.mjs"
   },
   "engines": {

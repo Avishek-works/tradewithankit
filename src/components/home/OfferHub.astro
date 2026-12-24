@@ -1,9 +1,9 @@
 ---
 /**
  * Homepage offers — ONE section with two categories:
- *  • Gold & Crypto (ELEFIN, SHARK EXCHANGE, COINSWITCH) is shown first. After its last card comes the
+ *  • Gold & Crypto (CoinSwitch, ELEFIN, SHARK Exchange) is shown first. After its last card comes the
  *    Indian Markets entry (mobile: the final carousel slide · desktop: the button under the cards).
- *  • Indian Markets (LEMONN, IND Money) — just the two cards, no “back” card at the end.
+ *  • Indian Markets (Upstox, LEMONN, INDmoney) — just the cards, no “back” card at the end.
  *  • A small category switch at the top of the section moves between the two at any time.
  * Mobile: horizontal scroll-snap carousel. The card in focus (from the scroll position) is sharp;
  *         the others sit behind a subtle blur + lower opacity, and part of the next card stays visible.
@@ -19,36 +19,36 @@ import BrandLogo from '../BrandLogo.astro';
 import Icon from '../Icon.astro';
 
 /** Presentation per brand. Requirements restate each brand page's own steps (no new claims). */
-const CARD: Record<PartnerSlug, { tone: string; category: string; requirements: string[]; cta: string }> = {
+const CARD: Record<PartnerSlug, { category: string; requirements: string[]; cta: string }> = {
+  coinswitch: {
+    category: 'Crypto',
+    requirements: ['Open an account and complete KYC', 'Place your first trade', 'Verify here → VIP Telegram'],
+    cta: 'Avail CoinSwitch offer',
+  },
   elefin: {
-    tone: '#cbb477',
     category: 'Gold · BTC',
     requirements: ['Open an ELEFIN account', `Minimum deposit ${ELEFIN_MIN_DEPOSIT}`, 'Claim on Telegram'],
     cta: 'Avail ELEFIN offer',
   },
   'shark-exchange': {
-    tone: '#6ea8dc',
     category: 'Trading · First trade',
-    requirements: ['Open a SHARK EXCHANGE account', 'Complete your first qualifying trade', 'Submit the short claim form'],
+    requirements: ['Open a SHARK Exchange account', 'Complete your first trade', 'Submit the short claim form'],
     cta: 'Avail SHARK offer',
   },
-  coinswitch: {
-    tone: '#5fbfae',
-    category: 'Crypto',
-    requirements: ['Open a COINSWITCH account', 'Complete the campaign steps', 'Verify on this site → VIP Telegram'],
-    cta: 'Avail COINSWITCH offer',
+  upstox: {
+    category: 'Indian markets',
+    requirements: ['Open an account and complete KYC', 'Complete your first F&O trade', 'Submit the short claim form'],
+    cta: 'Avail Upstox offer',
   },
   lemonn: {
-    tone: '#e2c84f',
     category: 'Indian markets',
-    requirements: ['Open a LEMONN account', 'Join the VIP Trading Club', 'Get the Pro Intraday Course'],
+    requirements: ['Open an account and complete KYC', 'Complete your first F&O trade', 'Get the course and VIP Club'],
     cta: 'Avail LEMONN offer',
   },
   ind: {
-    tone: '#8ea2f2',
     category: 'Indian markets',
-    requirements: ['Open an IND Money account', 'Claim with the short form', 'Join the free community'],
-    cta: 'Avail IND Money offer',
+    requirements: ['Open an account and complete KYC', 'Complete your first F&O trade', 'Submit the short claim form'],
+    cta: 'Avail INDmoney offer',
   },
 };
 
@@ -68,7 +68,7 @@ const panels = [
     key: 'gc',
     id: 'gold-crypto-offers',
     title: 'Gold &amp; Crypto <em>offers</em>',
-    sub: 'Open an account, complete the steps, unlock your benefits.',
+    sub: 'Open an account, complete the steps, unlock your VIP access and benefits.',
     brands: gc,
     location: 'home_gold_crypto',
   },
@@ -107,7 +107,7 @@ const panels = [
               const c = CARD[p.slug];
               const shows = logoShowsName(p.slug);
               return (
-                <li class:list={['oc', `oc--${p.slug}`]} style={`--tone:${c.tone}`} data-slide>
+                <li class:list={['oc', `oc--${p.slug}`]} style={`--tone:${p.tone}`} data-slide>
                   <svg class="oc__spark" viewBox="-2 -2 104 42" preserveAspectRatio="xMaxYMid meet" aria-hidden="true" focusable="false">
                     <polyline points={SPARKS[i % SPARKS.length]} pathLength="1" />
                   </svg>
@@ -238,7 +238,6 @@ const panels = [
 
   /* ── cards: identical dimensions everywhere ── */
   .hub__track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-  .hub__panel[data-panel='in'] .hub__track { grid-template-columns: repeat(2, calc((100% - 2rem) / 3)); justify-content: center; }
   .oc {
     --tone: var(--c-gold);
     position: relative;

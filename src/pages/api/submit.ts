@@ -15,7 +15,7 @@ import { SITE } from '../../config/site';
 import { env } from '../../lib/env';
 import { verifyBySubmission, type VerifyResult } from '../../lib/verification/coinswitch';
 
-/** COINSWITCH only: automated campaign verification after the request is safely stored. */
+/** CoinSwitch only: automated campaign verification after the request is safely stored. */
 async function verification(formId: string, values: Record<string, string | boolean>, ipHash: string, reference: string): Promise<VerifyResult | undefined> {
   if (formId !== 'coinswitch-claim') return undefined;
   try {

@@ -1,13 +1,13 @@
 ---
 /**
- * COINSWITCH verification result panel. Hidden until the claim form returns a verification
+ * CoinSwitch verification result panel. Hidden until the claim form returns a verification
  * result (or a saved verification is found). All state text lives in src/scripts/verify.ts;
  * the server never sends raw API errors or sheet contents.
  */
 import { PARTNER_LINKS, whatsappHref } from '../../config/links';
 
 const account = PARTNER_LINKS.coinswitch?.accountOpen ?? null;
-const wa = whatsappHref('Hi, I need help with my COINSWITCH campaign verification (via the Trade with Ankit website).');
+const wa = whatsappHref('Hi, I need help with my CoinSwitch campaign verification (via the Trade with Ankit website).');
 ---
 
 <section class="vp" data-verify-panel data-account={account ?? ''} data-wa={wa ?? ''} hidden aria-live="polite" aria-labelledby="vp-title">

@@ -33,8 +33,14 @@ export function formatCampaignDate(iso: string | null): string | null {
   return Number.isNaN(t) ? null : fmt.format(t);
 }
 
-export const STATUS_UI: Record<CampaignStatus, { label: string; cls: string }> = {
-  live: { label: 'Live', cls: 'tag tag--live' },
+/** A live campaign counts as "Live now" only when it has confirmed dates; otherwise it is a standing "Current offer". */
+export type CampaignGroup = CampaignStatus | 'current';
+export const groupOf = (status: CampaignStatus, startDate: string | null, endDate: string | null): CampaignGroup =>
+  status === 'live' && !startDate && !endDate ? 'current' : status;
+
+export const GROUP_UI: Record<CampaignGroup, { label: string; cls: string }> = {
+  live: { label: 'Live now', cls: 'tag tag--live' },
+  current: { label: 'Current offer', cls: 'tag tag--gold' },
   upcoming: { label: 'Upcoming', cls: 'tag tag--soon' },
   completed: { label: 'Ended', cls: 'tag tag--ended' },
 };

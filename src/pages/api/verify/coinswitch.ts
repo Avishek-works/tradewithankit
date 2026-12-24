@@ -1,5 +1,5 @@
 /**
- * "Check again" for COINSWITCH verification. Takes only the signed ticket returned by
+ * "Check again" for CoinSwitch verification. Takes only the signed ticket returned by
  * /api/submit — never identifiers — so one user cannot query another user's status.
  */
 import type { APIRoute } from 'astro';

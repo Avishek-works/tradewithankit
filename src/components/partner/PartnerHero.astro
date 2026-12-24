@@ -1,10 +1,11 @@
 ---
 import type { Partner } from '../../config/partners';
 import { CAMPAIGNS } from '../../data/campaigns';
-import { effectiveStatus } from '../../lib/campaigns';
+import { effectiveStatus, groupOf } from '../../lib/campaigns';
 import { rich } from '../../lib/text';
 import { resolveAction } from './actions';
 import MarketBackdrop from '../MarketBackdrop.astro';
+import PartnerMotif from '../PartnerMotif.astro';
 import BrandLogo from '../BrandLogo.astro';
 import Cta from '../Cta.astro';
 import { SITE } from '../../config/site';
@@ -14,14 +15,16 @@ interface Props {
 }
 const { partner: p } = Astro.props;
 const open = resolveAction(p, { kind: 'account', label: p.hero.ctaLabel }, 'hero');
-// The brand's campaigns; the "Live offer" tag is re-checked in the browser with the same rules as the
+// The brand's dated campaigns; the "Live offer" tag is re-checked in the browser with the same rules as the
 // homepage/offers page, so a campaign that ends after a build never stays "live" here.
 const mine = CAMPAIGNS.filter((c) => c.partner === p.slug && c.visible !== false);
 const live = mine.some((c) => effectiveStatus(c) === 'live');
+const dated = mine.some((c) => groupOf('live', c.startDate, c.endDate) === 'live');
 const windows = JSON.stringify(mine.map((c) => ({ status: c.status, startDate: c.startDate, endDate: c.endDate })));
 ---
 
 <section class="phero" aria-labelledby="phero-title">
+  <div class="phero__motif" aria-hidden="true"><PartnerMotif kind={p.motif} /></div>
   <MarketBackdrop tone={p.category === 'gold-crypto' ? 'gold' : 'red'} />
 
   <div class="container phero__inner">
@@ -32,7 +35,7 @@ const windows = JSON.stringify(mine.map((c) => ({ status: c.status, startDate: c
           <span class="phero__name">{p.name}</span>
           <span class="phero__cat">{p.hero.eyebrow} · {SITE.name}</span>
         </div>
-        {mine.length > 0 && <span class="tag tag--live" data-live-offer={windows} hidden={!live}><span class="dot" aria-hidden="true" />Live offer</span>}
+        {dated && <span class="tag tag--live" data-live-offer={windows} hidden={!live}><span class="dot" aria-hidden="true" />Live offer</span>}
       </div>
       <h1 id="phero-title" class="display-l phero__title" set:html={rich(p.hero.headline)} />
       <p class="lead">{p.hero.sub}</p>
@@ -58,9 +61,19 @@ const windows = JSON.stringify(mine.map((c) => ({ status: c.status, startDate: c
     position: relative;
     overflow: hidden;
     padding: calc(var(--header-h) + clamp(1.25rem, 3vw, 2.25rem)) 0 clamp(1.5rem, 4vw, 2.75rem);
-    background: var(--c-ink);
+    background: radial-gradient(60% 90% at 100% 0%, color-mix(in srgb, var(--p-accent) 13%, transparent), transparent 70%), var(--c-ink);
     border-bottom: 1px solid var(--line);
   }
+  .phero__motif {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(50%, 640px);
+    color: var(--p-accent);
+    opacity: 0.3;
+    -webkit-mask-image: linear-gradient(to left, #000 10%, transparent 90%);
+            mask-image: linear-gradient(to left, #000 10%, transparent 90%);
+  }
+  @media (max-width: 700px) { .phero__motif { width: 80%; opacity: 0.16; } }
   .phero__inner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
   .phero__copy { display: grid; gap: 0.85rem; justify-items: start; }
   .phero__brand { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; }
@@ -68,7 +81,7 @@ const windows = JSON.stringify(mine.map((c) => ({ status: c.status, startDate: c
   .phero__logo:has(.blogo--tile) { padding: 0; background: none; border: 0; }
   .phero__id { display: grid; gap: 0.1rem; }
   .phero__name { font-size: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem); font-weight: 600; letter-spacing: 0.01em; line-height: 1.1; color: #fff; }
-  .phero__cat { font-size: 0.8125rem; font-weight: 500; color: var(--c-gold-text); }
+  .phero__cat { font-size: 0.8125rem; font-weight: 500; color: var(--p-accent); }
   .phero__title { max-width: 14em; }
   .phero__ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.4rem; }
   @media (max-width: 520px) {

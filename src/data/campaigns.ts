@@ -5,7 +5,8 @@
  * Visibility is automatic:
  *   • status "completed"                         → never shown as live
  *   • startDate in the future                    → shown under "Coming up"
- *   • between startDate and endDate (or no dates) → shown as LIVE NOW
+ *   • between startDate and endDate              → shown as LIVE NOW
+ *   • status "live" without any date              → a standing brand offer, shown under "Current offers"
  *   • endDate in the past                        → hidden from live list
  * Status is re-checked in the visitor's browser, so a campaign that ends
  * overnight disappears without a rebuild. When nothing is live, the homepage
@@ -14,11 +15,8 @@
  * Dates: ISO 8601 with the IST offset, e.g. "2027-01-15T23:59:59+05:30".
  * Posters: brand artwork comes from POSTERS in src/config/assets.ts; for others put a square (1:1) file in
  * /public/images/campaigns/.
- *
- * `sample: true` marks review content built from the brief — replace or delete
- * before launch. It renders a small "Sample" tag while draft markers are on.
  */
-import type { PartnerSlug } from '../config/partners';
+import { ELEFIN_MIN_DEPOSIT, type PartnerSlug } from '../config/partners';
 import { POSTERS } from '../config/assets';
 
 export type CampaignStatus = 'upcoming' | 'live' | 'completed';
@@ -31,89 +29,93 @@ export interface Campaign {
   status: CampaignStatus;
   startDate: string | null;
   endDate: string | null;
-  poster: { src: string | null; srcset?: string; alt: string };
+  /** null = no artwork yet: the brand logo is shown instead. */
+  poster: { src: string | null; srcset?: string; alt: string } | null;
   images?: { src: string; alt: string }[];
   video?: { youtubeId?: string; src?: string } | null;
   cta: { label: string; href: string };
+  /** How to qualify — listed on /offers. */
   eligibility: string[];
-  termsHref?: string | null;
   visible?: boolean;
-  sample?: boolean;
 }
 
+/**
+ * Order: Gold & Crypto, then Indian markets (client-specified). The poster campaigns restate the client's own
+ * posters; Upstox restates its brand page. None has confirmed dates, so they show as "Current offers":
+ * add startDate / endDate to move one to "Live now", "Coming up" or "Previous giveaways" automatically.
+ */
 export const CAMPAIGNS: Campaign[] = [
-  {
-    id: 'elefin-gold-btc',
-    title: 'Gold & BTC benefits with ELEFIN',
-    partner: 'elefin',
-    description:
-      'Open an ELEFIN account, complete the eligible deposit and claim gold-related, BTC-related and MBL VIP Club benefits.',
-    status: 'live',
-    startDate: null,
-    endDate: null,
-    poster: POSTERS.elefin,
-    cta: { label: 'View offer', href: '/partners/elefin' },
-    eligibility: ['Minimum deposit 50$ [[subject to campaign terms]]', 'Account opened via the link on this site', 'Verification required'],
-    termsHref: '/partners/elefin#conditions',
-    sample: true,
-  },
-  {
-    id: 'shark-first-trade',
-    title: 'First-trade benefits on SHARK EXCHANGE',
-    partner: 'shark-exchange',
-    description:
-      'Open your SHARK EXCHANGE account, complete a qualifying first trade and claim your benefits through a quick manual review.',
-    status: 'live',
-    startDate: null,
-    endDate: null,
-    poster: POSTERS['shark-exchange'],
-    cta: { label: 'View offer', href: '/partners/shark-exchange' },
-    eligibility: ['Qualifying first trade [[terms TBC]]', 'Manual claim form', 'Reviewed within 48 hours'],
-    termsHref: '/partners/shark-exchange#offer',
-    sample: true,
-  },
-  // The three below restate the client's own posters.
   {
     id: 'coinswitch-first-trade',
     title: '1 trade. 3 free benefits.',
     partner: 'coinswitch',
-    description:
-      'Sign up on COINSWITCH using our link, complete KYC and place your first trade. Benefits: Gold & Crypto Trading Course, US Stocks VIP Club and MRR Indicator.',
+    description: 'Gold & Crypto Trading Course, US Stocks VIP Club and MRR Indicator, free after your first trade on CoinSwitch.',
     status: 'live',
     startDate: null,
     endDate: null,
     poster: POSTERS.coinswitch,
-    cta: { label: 'View offer', href: '/partners/coinswitch' },
-    eligibility: ['Account opened via the link on this site', 'KYC completed', 'First trade placed'],
-    termsHref: '/partners/coinswitch#offer',
+    cta: { label: 'View CoinSwitch offer', href: '/partners/coinswitch' },
+    eligibility: ['Sign up on CoinSwitch using our link', 'Complete KYC and place your first trade', 'Verify your registered mobile and user ID on the offer page'],
+  },
+  {
+    id: 'elefin-gold-btc',
+    title: 'Gold & BTC VIP Club with ELEFIN',
+    partner: 'elefin',
+    description: 'Free Gold & BTC VIP Club access when you open an ELEFIN account and make the eligible deposit.',
+    status: 'live',
+    startDate: null,
+    endDate: null,
+    poster: POSTERS.elefin,
+    cta: { label: 'View ELEFIN offer', href: '/partners/elefin' },
+    eligibility: ['Open an ELEFIN account using our link', `Deposit at least ${ELEFIN_MIN_DEPOSIT}`, 'Send your registered email to @MBLGoldBot on Telegram'],
+  },
+  {
+    id: 'shark-first-trade',
+    title: 'Crypto Trading VIP Club with SHARK Exchange',
+    partner: 'shark-exchange',
+    description: 'Unlock the Crypto Trading VIP Club after your first trade on SHARK Exchange.',
+    status: 'live',
+    startDate: null,
+    endDate: null,
+    poster: POSTERS['shark-exchange'],
+    cta: { label: 'View SHARK Exchange offer', href: '/partners/shark-exchange' },
+    eligibility: ['Sign up on SHARK Exchange using our link', 'Complete your first trade', 'Submit the claim form; we reply within 48 hours'],
+  },
+  {
+    id: 'upstox-first-trade',
+    title: 'Claim your Upstox benefits',
+    partner: 'upstox',
+    description: 'Open an Upstox account through our link and request your benefits with one short form.',
+    status: 'live',
+    startDate: null,
+    endDate: null,
+    poster: POSTERS.upstox,
+    cta: { label: 'View Upstox offer', href: '/partners/upstox' },
+    eligibility: ['Open an Upstox account using our link and complete KYC', 'Complete your first F&O trade', 'Submit the claim form; we reply within 48 hours'],
   },
   {
     id: 'lemonn-first-trade',
     title: 'Free trading benefits with LEMONN',
     partner: 'lemonn',
-    description:
-      'Open a LEMONN account via our link, complete KYC and place your first F&O trade. Benefits: Pro Intraday Trading Course, MRR Indicator and VIP Trading Club.',
+    description: 'Pro Intraday Trading Course, MRR Indicator and VIP Trading Club, free after your first F&O trade on LEMONN.',
     status: 'live',
     startDate: null,
     endDate: null,
     poster: POSTERS.lemonn,
-    cta: { label: 'View offer', href: '/partners/lemonn' },
-    eligibility: ['Account opened via the link on this site', 'KYC completed', 'First F&O trade placed'],
-    termsHref: '/partners/lemonn#offer',
+    cta: { label: 'View LEMONN offer', href: '/partners/lemonn' },
+    eligibility: ['Open a LEMONN account via our link', 'Complete KYC and place your first F&O trade', 'Get the course and join the VIP Club from the offer page'],
   },
   {
     id: 'ind-first-trade',
-    title: 'Free trading benefits with IND Money',
+    title: 'Free trading benefits with INDmoney',
     partner: 'ind',
-    description:
-      'Open an IND Money account via our link, complete KYC and place your first F&O trade. Benefits: Pro Intraday Trading Course, MRR Indicator and VIP Trading Club.',
+    description: 'Pro Intraday Trading Course, MRR Indicator and VIP Trading Club, free after your first F&O trade on INDmoney.',
     status: 'live',
     startDate: null,
     endDate: null,
     poster: POSTERS.ind,
-    cta: { label: 'View offer', href: '/partners/ind' },
-    eligibility: ['Account opened via the link on this site', 'KYC completed', 'First F&O trade placed'],
-    termsHref: '/partners/ind#offer',
+    cta: { label: 'View INDmoney offer', href: '/partners/ind' },
+    eligibility: ['Open an INDmoney account via our link', 'Complete KYC and place your first F&O trade', 'Submit the claim form; we reply within 48 hours'],
   },
   /*
    * Example of an upcoming campaign (hidden until filled in):

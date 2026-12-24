@@ -85,7 +85,7 @@ export function hashIp(ip: string): string {
 }
 
 export function makeReference(formId: string): string {
-  const prefixes: Record<string, string> = { 'ind-claim': 'IND', 'shark-claim': 'SHK', 'coinswitch-claim': 'CSW' };
+  const prefixes: Record<string, string> = { 'upstox-claim': 'UPX', 'ind-claim': 'IND', 'shark-claim': 'SHK', 'coinswitch-claim': 'CSW' };
   const prefix = prefixes[formId] ?? 'MSG';
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = randomBytes(6);

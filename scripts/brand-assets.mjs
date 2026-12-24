@@ -46,7 +46,7 @@ async function visibleBox(file, minAlpha = 90, minLuma = 48) {
   }
 }
 
-// COINSWITCH — official dark-background wordmark tile; trim the white margin around the tile only.
+// CoinSwitch — official dark-background wordmark tile; trim the white margin around the tile only.
 {
   const src = 'brand-source/coinswitch-logo-dark.png';
   const info = await sharp(src).trim({ background: '#ffffff', threshold: 12 }).png({ compressionLevel: 9 }).toFile('public/brands/coinswitch.png');

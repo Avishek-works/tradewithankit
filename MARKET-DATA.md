@@ -33,9 +33,9 @@ Showing these values on a **public website** is a "public display" of exchange/i
 ## Indian regulatory notes ⚠ for legal review (not implemented as advice)
 
 These were researched for the master brief and are **flagged for the client's lawyer**, not silently implemented:
-- Live gold/forex quotes shown beside "open account" links to offshore brokers (ELEFIN, SHARK EXCHANGE) may read as promotion of forex/CFD trading. Indian residents may only trade forex through RBI-authorised entities, and RBI's Alert List also names websites that promote unauthorised platforms (neither brand is listed; the list is non-exhaustive).
+- Live gold/forex quotes shown beside "open account" links to offshore brokers (ELEFIN, SHARK Exchange) may read as promotion of forex/CFD trading. Indian residents may only trade forex through RBI-authorised entities, and RBI's Alert List also names websites that promote unauthorised platforms (neither brand is listed; the list is non-exhaustive).
 - Crypto prices: ASCI's virtual-digital-asset advertising rules require the crypto risk disclaimer prominently and in the audience's language (a Hindi version is recommended).
-- SEBI's 2024 rules on associations between regulated entities and unregistered persons giving trading calls may affect the LEMONN / IND Money referrals; mainly relevant if any content covers Indian securities.
+- SEBI's 2024 rules on associations between regulated entities and unregistered persons giving trading calls may affect the LEMONN / INDmoney referrals; mainly relevant if any content covers Indian securities.
 
 ## Honest states
 

@@ -1,5 +1,5 @@
 /**
- * COINSWITCH campaign verification — server-only orchestration.
+ * CoinSwitch campaign verification — server-only orchestration.
  * Sheet lookup → TRUE / FALSE / not found (24-hour window) → Telegram VIP invite.
  * Configuration: src/config/verification.ts. Never returns sheet contents or raw API errors.
  */

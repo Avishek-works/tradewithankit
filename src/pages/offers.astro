@@ -1,10 +1,11 @@
 ---
-/** Offers & Giveaways: current offers, upcoming, previous giveaways, and photo/video highlights. */
+/** Offers & Giveaways: live now, coming up, current offers, previous giveaways. A group without campaigns is hidden. */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CAMPAIGNS } from '../data/campaigns';
 import { LINKS } from '../config/links';
 import { SITE } from '../config/site';
-import { effectiveStatus, type CampaignStatus } from '../lib/campaigns';
+import { effectiveStatus, groupOf, type CampaignGroup } from '../lib/campaigns';
+import { HIGHLIGHTS } from '../data/highlights';
 import { breadcrumbLd } from '../lib/seo';
 import CampaignCard from '../components/home/CampaignCard.astro';
 import HighlightsGallery from '../components/home/HighlightsGallery.astro';
@@ -12,9 +13,13 @@ import Cta from '../components/Cta.astro';
 import TrendMotif from '../components/TrendMotif.astro';
 
 const now = Date.now();
-const items = CAMPAIGNS.filter((c) => c.visible !== false).map((c) => ({ c, status: effectiveStatus(c, now) }));
-const groups: { status: CampaignStatus; id: string; title: string }[] = [
-  { status: 'live', id: 'current-offers', title: 'Current offers' },
+const items = CAMPAIGNS.filter((c) => c.visible !== false).map((c) => {
+  const status = effectiveStatus(c, now);
+  return { c, status, group: groupOf(status, c.startDate, c.endDate) };
+});
+const groups: { status: CampaignGroup; id: string; title: string }[] = [
+  { status: 'live', id: 'live-now', title: 'Live now' },
+  { status: 'current', id: 'current-offers', title: 'Current offers' },
   { status: 'upcoming', id: 'upcoming-offers', title: 'Coming up' },
   { status: 'completed', id: 'past-giveaways', title: 'Previous giveaways' },
 ];
@@ -23,31 +28,31 @@ const firstLive = items.find((x) => x.status === 'live');
 
 <BaseLayout
   title="Offers & Giveaways"
-  description={`Current ${SITE.name} offers, upcoming campaigns and previous giveaways — with photos, videos and campaign highlights.`}
+  description={`Current ${SITE.name} offers, upcoming campaigns and previous giveaways, with the campaign posters and how to qualify for each.`}
   ogImage="/og/offers.png"
   jsonLd={[breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Offers & Giveaways', path: '/offers' }], Astro.site)]}
-  bottomCta={{ label: 'Avail offers', href: firstLive ? `#offer-${firstLive.c.id}` : '#current-offers', mode: 'link', track: 'bottom_cta_click', trackData: { location: 'bottom_bar', target: 'active_offer' } }}
+  bottomCta={{ label: 'Get Free VIP Access', href: firstLive ? `#offer-${firstLive.c.id}` : '#current-offers', mode: 'link', track: 'bottom_cta_click', trackData: { location: 'bottom_bar', target: 'active_offer' } }}
 >
   <section class="ohead">
     <div class="ohead__trend" aria-hidden="true"><TrendMotif /></div>
     <div class="container ohead__inner">
       <p class="kicker">Offers</p>
       <h1 class="display-l">Offers &amp; <em>Giveaways</em></h1>
-      <p class="lead">Current exclusive offers, upcoming campaigns and past giveaways. Full terms are on each brand page.</p>
+      <p class="lead">Every current brand offer, what you get and how to qualify. Full terms are on each brand page.</p>
     </div>
   </section>
 
   <div class="container offers-page" data-campaigns data-mode="list">
     {
       groups.map((g) => {
-        const list = items.filter((x) => x.status === g.status);
+        const list = items.filter((x) => x.group === g.status);
         return (
-          <section id={g.id} class="ogroup" data-group={g.status} data-count={list.length} aria-labelledby={`${g.id}-title`} hidden={g.status !== 'live' && list.length === 0}>
+          <section id={g.id} class="ogroup" data-group={g.status} data-count={list.length} aria-labelledby={`${g.id}-title`} hidden={g.status !== 'current' && list.length === 0}>
             <h2 id={`${g.id}-title`} class="display-s">{g.title}</h2>
             <div class="ogroup__list" data-group-list>
-              {list.map(({ c, status }, i) => <CampaignCard campaign={c} status={status} index={i} />)}
+              {list.map(({ c, status }, i) => <CampaignCard campaign={c} status={status} index={i} detail />)}
             </div>
-            {g.status === 'live' && (
+            {g.status === 'current' && (
               <div class="oempty" data-group-empty hidden={list.length > 0}>
                 <h3 class="display-xs">No limited-time campaigns right now</h3>
                 <p class="body">Platform offers stay available on each brand page. New giveaways are announced on Telegram first.</p>
@@ -65,11 +70,13 @@ const firstLive = items.find((x) => x.status === 'live');
     }
   </div>
 
-  <section id="highlights" class="section section--tight" aria-labelledby="highlights-title">
-    <div class="container">
-      <HighlightsGallery />
-    </div>
-  </section>
+  {HIGHLIGHTS.length > 0 && (
+    <section id="highlights" class="section section--tight" aria-labelledby="highlights-title">
+      <div class="container">
+        <HighlightsGallery />
+      </div>
+    </section>
+  )}
 
   <script>
     import '../scripts/campaigns';
@@ -83,7 +90,7 @@ const firstLive = items.find((x) => x.status === 'live');
   .offers-page { display: grid; gap: clamp(1.75rem, 4vw, 2.5rem); padding-block: clamp(1.5rem, 4vw, 2.5rem); }
   .ogroup { display: grid; gap: 0.9rem; }
   .ogroup__list { display: grid; gap: 1rem; }
-  .ogroup__list :global(.campaign) { }
+  .ogroup__list :global(.campaign) { scroll-margin-top: calc(var(--header-h) + 0.75rem); }
   .oempty { display: grid; gap: 0.75rem; justify-items: start; padding: clamp(1.25rem, 3vw, 2rem); background: var(--c-ink-3); border: 1px solid var(--line); border-radius: 14px; }
   .oempty__cta { display: flex; flex-wrap: wrap; gap: 0.75rem; }
   @media (max-width: 520px) {

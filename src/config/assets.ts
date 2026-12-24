@@ -27,6 +27,8 @@ export interface PosterAsset extends ImageAsset {
   srcset?: string;
   /** Describes the artwork, including the text printed on it. */
   alt: string;
+  /** A button painted into the artwork, in % of the poster: that area opens the account link. */
+  hotspot?: { left: number; top: number; width: number; height: number };
 }
 
 /** Client-supplied square artwork (originals in /brand-source; WebP copies via `npm run brand`, never cropped). */
@@ -42,12 +44,20 @@ const poster = (slug: PartnerSlug, name: string, alt: string): PosterAsset => ({
 });
 
 /** Official campaign posters, supplied by the client (1:1). */
-export const POSTERS: Record<PartnerSlug, PosterAsset> = {
-  elefin: poster('elefin', 'ELEFIN', 'ELEFIN poster: MBL Gold & BTC VIP Club, ₹0 instead of ₹25,000 a year. Open an account using our link, deposit at least $50 and send your registered email to @MBLGoldBot on Telegram. Partner code MBL.'),
-  'shark-exchange': poster('shark-exchange', 'SHARK EXCHANGE', 'SHARK EXCHANGE poster: unlock the Crypto Trading VIP Club. Sign up using our link and complete your first trade. Referral code MBL.'),
-  coinswitch: poster('coinswitch', 'COINSWITCH', 'Trade with Ankit and CoinSwitch poster: 1 trade, 3 free benefits — Gold & Crypto Trading Course, US Stocks VIP Club and MRR Indicator. Sign up using our link, complete KYC and place your first trade.'),
+export const POSTERS: Record<PartnerSlug, PosterAsset | null> = {
+  /**
+   * TODO(client): Upstox poster. When it arrives: save it as brand-source/poster-upstox.png, add 'upstox' to the poster
+   * list in scripts/brand-assets.mjs, run `npm run brand`, then replace null with poster('upstox', 'Upstox', '<what it says>').
+   */
+  upstox: null,
+  elefin: {
+    ...poster('elefin', 'ELEFIN', 'ELEFIN poster: MBL Gold & BTC VIP Club, ₹0 instead of ₹25,000 a year. Open an account using our link, deposit at least $50 and send your registered email to @MBLGoldBot on Telegram. Partner code MBL.'),
+    hotspot: { left: 4.5, top: 84.1, width: 90.9, height: 12.5 },
+  },
+  'shark-exchange': poster('shark-exchange', 'SHARK Exchange', 'SHARK Exchange poster: unlock the Crypto Trading VIP Club. Sign up using our link and complete your first trade. Referral code MBL.'),
+  coinswitch: poster('coinswitch', 'CoinSwitch', 'Trade with Ankit and CoinSwitch poster: 1 trade, 3 free benefits — Gold & Crypto Trading Course, US Stocks VIP Club and MRR Indicator. Sign up using our link, complete KYC and place your first trade.'),
   lemonn: poster('lemonn', 'LEMONN', 'LEMONN poster: Pro Intraday Trading Course, MRR Indicator and VIP Trading Club free, total value ₹1,26,999. Open an account via our link, complete KYC and place your first F&O trade.'),
-  ind: poster('ind', 'IND Money', 'INDmoney poster: Pro Intraday Trading Course, MRR Indicator and VIP Trading Club free, total value ₹1,26,999. Open an account via our link, complete KYC and place your first F&O trade.'),
+  ind: poster('ind', 'INDmoney', 'INDmoney poster: Pro Intraday Trading Course, MRR Indicator and VIP Trading Club free, total value ₹1,26,999. Open an account via our link, complete KYC and place your first F&O trade.'),
 };
 
 /**
@@ -71,7 +81,7 @@ export const SITE_LOGO: ImageAsset & { srcset: { src: string; h: number }[] } = 
 
 /** Ankit's photograph. Until supplied, a monogram card (“AJ · Photo to be supplied”) is shown. */
 export const FOUNDER_PHOTO: ImageAsset = {
-  // Client-supplied portrait ("Natural low-light portrait.png"), full resolution, WebP (npm run brand). Used on the About page only —
+  // Client-supplied portrait ("ankit new.png", Dec 2026), full resolution, WebP (npm run brand). Used on the About page only —
   // the homepage hero deliberately has no photo (master brief, Part J.4).
   src: '/founder/ankit.webp',
   final: '/founder/ankit.webp',
@@ -86,6 +96,6 @@ export const FOUNDER_PHOTO: ImageAsset = {
  * client-supplied files (same names) when they arrive. Missing ones are listed here.
  */
 export const BRAND_LOGO_TODO: { slug: PartnerSlug; final: string; note: string }[] = [
-  { slug: 'coinswitch', final: '/brands/coinswitch.svg', note: 'COINSWITCH logo (SVG, or PNG on transparent background). Then add it to BRAND_LOGOS in brands.ts.' },
+  { slug: 'coinswitch', final: '/brands/coinswitch.svg', note: 'CoinSwitch logo (SVG, or PNG on transparent background). Then add it to BRAND_LOGOS in brands.ts.' },
   { slug: 'lemonn', final: '/brands/lemonn.png', note: 'Complete LEMONN logo — the current file is cropped, so only its fruit mark is used.' },
 ];

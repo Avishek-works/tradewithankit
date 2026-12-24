@@ -1,5 +1,5 @@
 /**
- * End-to-end checks for Trade with Ankit: conversion flows (claim forms incl. COINSWITCH),
+ * End-to-end checks for Trade with Ankit: conversion flows (claim forms incl. CoinSwitch),
  * server-confirmed success, storage, error states, homepage structure (Gold & Crypto first),
  * navigation, brand-page flows and links, About page, offers page.
  * Run against a live dev server (file storage driver) started in verification DEMO mode:
@@ -18,15 +18,26 @@ const check = (name, ok, extra = '') => { results.push({ name, ok }); console.lo
 /** Server allows 5 submissions/min per IP: pace real submits so the suite never trips it. */
 const submits = [];
 const pace = async () => {
+  if (process.env.E2E_NO_PACE) return; // the server was started with a raised SUBMIT_LIMIT_PER_MINUTE
   const now = Date.now();
   const recent = submits.filter((t) => now - t < 61_000);
   if (recent.length >= 4) await new Promise((r) => setTimeout(r, 61_000 - (now - recent[0])));
   submits.push(Date.now());
 };
-const stored = (form, ref) => { try { return readFileSync(`.data/submissions/${form}.jsonl`, 'utf8').split('\n').filter(Boolean).map(JSON.parse).find((r) => r.reference === ref); } catch { return null; } };
+/** Where the server under test writes (its SUBMISSIONS_DIR / VERIFY_DIR parent). Use a temp folder to keep test data out of .data/. */
+const DATA = process.env.E2E_DATA_DIR || '.data';
+const stored = (form, ref) => { try { return readFileSync(`${DATA}/submissions/${form}.jsonl`, 'utf8').split('\n').filter(Boolean).map(JSON.parse).find((r) => r.reference === ref); } catch { return null; } };
+
+/**
+ * The blocks below don't depend on each other. E2E_PART=2/4 runs every 4th block starting at the 2nd, so four
+ * processes can share the work: npm run e2e:parallel. Without it, everything runs.
+ */
+const [part, parts] = (process.env.E2E_PART || '1/1').split('/').map(Number);
+const run = (block) => (block - 1) % parts === part - 1;
 
 /* 1. Claim forms: empty submit → errors; valid → server-confirmed success + stored */
-for (const t of [
+if (run(1)) for (const t of [
+  { slug: 'upstox', form: 'upstox-claim', prefix: 'TWA-UPX-', fill: async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('9876543210'); await f.locator('[data-copy-from]').check(); await f.locator('[name=accountId]').fill('UP-123456'); await f.locator('[name=consent]').check(); } },
   { slug: 'ind', form: 'ind-claim', prefix: 'TWA-IND-', fill: async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('9876543210'); await f.locator('[data-copy-from]').check(); await f.locator('[name=accountId]').fill('IND-123456'); await f.locator('[name=consent]').check(); } },
 ]) {
   const page = await newPage({ viewport: { width: 393, height: 852 } });
@@ -75,10 +86,10 @@ for (const t of [
   await page.close();
 }
 
-/* 1b. COINSWITCH automated verification — every outcome, using the DEMO sheet + DEMO Telegram
+/* 1b. CoinSwitch automated verification — every outcome, using the DEMO sheet + DEMO Telegram
  *     (dev server started with VERIFY_SHEET_SOURCE=demo VERIFY_TELEGRAM=demo; see README). */
-{
-  const RECORDS = '.data/verification/records.json';
+if (run(2)) {
+  const RECORDS = `${DATA}/verification/records.json`;
   const readRecords = () => { try { return JSON.parse(readFileSync(RECORDS, 'utf8')); } catch { return {}; } };
   const findRec = (mobile, id) => Object.values(readRecords()).find((r) => r.identifiers?.registeredMobile === mobile && r.identifiers?.accountId === id);
   const suffix = String(Date.now()).slice(-6);
@@ -193,7 +204,7 @@ for (const t of [
 }
 
 /* 2. SHARK — recovery phrase blocked, then valid claim */
-{
+if (run(3)) {
   const page = await newPage();
   await page.goto(`${base}/partners/shark-exchange#claim`, { waitUntil: 'networkidle' });
   const f = page.locator('form[data-form="shark-claim"]');
@@ -217,7 +228,7 @@ for (const t of [
 }
 
 /* 3. API hardening */
-{
+if (run(4)) {
   const ctx = await browser.newContext();
   await pace();
   const r1 = await ctx.request.post(`${base}/api/submit`, { data: { formId: 'coinswitch-claim', values: {} }, headers: { origin: base } });
@@ -251,7 +262,7 @@ for (const t of [
 }
 
 /* 4. Failed submission → honest error, never a success message */
-for (const [path, formId, fill] of [
+if (run(5)) for (const [path, formId, fill] of [
   ['/contact', 'contact', async (f) => { await f.locator('[name=name]').fill('Test User'); await f.locator('[name=email]').fill('test@example.com'); await f.locator('[name=topic]').selectOption('offers'); await f.locator('[name=message]').fill('Hello, testing the error state.'); await f.locator('[name=consent]').check(); }],
   ['/partners/coinswitch', 'coinswitch-claim', async (f) => { await f.locator('[name=fullName]').fill('Test Trader'); await f.locator('[name=mobile]').fill('9876543210'); await f.locator('[name=registeredMobile]').fill('9876543210'); await f.locator('[name=accountId]').fill('CS10001'); await f.locator('[name=consent]').check(); }],
 ]) {
@@ -273,7 +284,7 @@ for (const [path, formId, fill] of [
 }
 
 /* 5. Homepage structure & navigation (mobile, touch) */
-{
+if (run(6)) {
   const page = await newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
@@ -284,7 +295,7 @@ for (const [path, formId, fill] of [
   const gcTop = await page.evaluate(() => document.getElementById('gold-crypto').getBoundingClientRect().top);
   check('Home: Gold & Crypto starts within the first mobile screen', gcTop < 852, String(Math.round(gcTop)));
   const gc = await page.locator('#gold-crypto-offers a.oc__btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  check('Home: Gold & Crypto = ELEFIN, SHARK EXCHANGE, COINSWITCH', gc.join() === '/partners/elefin,/partners/shark-exchange,/partners/coinswitch', gc.join());
+  check('Home: Gold & Crypto = CoinSwitch, ELEFIN, SHARK Exchange', gc.join() === '/partners/coinswitch,/partners/elefin,/partners/shark-exchange', gc.join());
   check('Home: Gold & Crypto shown first, Indian markets hidden until chosen', (await page.locator('#gold-crypto-offers').isVisible()) && (await page.locator('#indian-markets').isHidden()));
   check('Home: every Gold & Crypto card has its CTA on screen without hover', (await page.locator('#gold-crypto-offers a.oc__btn').count()) === 3);
   // Mobile carousel: horizontal track, identical cards, real touch swipe.
@@ -334,9 +345,9 @@ for (const [path, formId, fill] of [
   await endBtn.click();
   await page.waitForTimeout(500);
   const imHref = await page.locator('#indian-markets a.oc__btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  check('Mobile offers: entry reveals LEMONN + IND Money cards', (await page.locator('#indian-markets').isVisible()) && (await page.locator('#gold-crypto-offers').isHidden()) && imHref.join() === '/partners/lemonn,/partners/ind', imHref.join());
+  check('Mobile offers: entry reveals Upstox + LEMONN + INDmoney cards', (await page.locator('#indian-markets').isVisible()) && (await page.locator('#gold-crypto-offers').isHidden()) && imHref.join() === '/partners/upstox,/partners/lemonn,/partners/ind', imHref.join());
   const imDims = await page.locator('#indian-markets [data-slide]').evaluateAll((els) => els.map((e) => `${e.offsetWidth}x${e.offsetHeight}`));
-  check('Mobile offers: Indian cards use the same card format/size', imDims.length === 2 && new Set([...imDims, dims[0]]).size === 1, imDims.join(' '));
+  check('Mobile offers: Indian cards use the same card format/size', imDims.length === 3 && new Set([...imDims, dims[0]]).size === 1, imDims.join(' '));
   check('Indian Markets: no return card at the end', (await page.locator('#indian-markets [data-switch-slide], #indian-markets .hub__toggle').count()) === 0);
   const imTrack = page.locator('#indian-markets [data-track-list]');
   check('Indian Markets: same horizontal scroll-snap carousel', (await imTrack.evaluate((t) => getComputedStyle(t).scrollSnapType)).includes('x') && (await imTrack.evaluate((t) => t.scrollWidth > t.clientWidth)));
@@ -344,7 +355,7 @@ for (const [path, formId, fill] of [
   check('Indian Markets: focus blur on the carousel too', sharpOnly(f1, 0), JSON.stringify(f1));
   await swipe(imTrack);
   f1 = await fx('#indian-markets');
-  check('Indian Markets: swipe brings IND Money into focus', sharpOnly(f1, 1), JSON.stringify(f1));
+  check('Indian Markets: swipe brings LEMONN into focus', sharpOnly(f1, 1), JSON.stringify(f1));
   const segTop = await page.evaluate(() => document.querySelector('.hub__seg').getBoundingClientRect().top - document.getElementById('gold-crypto').getBoundingClientRect().top);
   check('Category switch sits at the top of the offers section', segTop < 120, String(Math.round(segTop)));
   check('Mobile offers: segmented control reflects the category', (await page.locator('.hub__seg [data-hub-set="in"]').getAttribute('aria-pressed')) === 'true');
@@ -388,7 +399,7 @@ for (const [path, formId, fill] of [
   const bar = page.locator('[data-bottom-cta-link]');
   const isGold = (sel) => page.locator(sel).first().evaluate((e) => { const c = getComputedStyle(e); return { ok: c.backgroundColor === 'rgb(224, 172, 36)' && !/255, 122, 26|255, 148, 25/.test(c.backgroundImage), bg: c.backgroundColor }; });
   const barGold = await isGold('[data-bottom-cta]');
-  check('Bottom bar: "Avail offers", solid gold', /avail offers/i.test((await bar.textContent()) ?? '') && barGold.ok, barGold.bg);
+  check('Bottom bar: "Get Free VIP Access", solid gold', /^get free vip access$/i.test(((await bar.textContent()) ?? '').trim()) && barGold.ok, barGold.bg);
   for (const sel of ['#gold-crypto-offers a.oc__btn', '.hero .btn--primary', '.site-header .hcta', '#offers .campaign .btn--primary', '#live .btn--primary']) {
     const g = await isGold(sel);
     check(`Primary CTA is solid gold: ${sel}`, g.ok, g.bg);
@@ -406,10 +417,10 @@ for (const [path, formId, fill] of [
   await page.locator('[data-drawer] [data-menu-toggle]').first().click();
   await page.waitForTimeout(400);
   const dl = await page.locator('[data-drawer] #dmenu-gold-crypto a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  check('Mobile nav: Gold & Crypto expands to 3 brands', dl.join() === '/partners/elefin,/partners/shark-exchange,/partners/coinswitch', dl.join());
-  await page.locator('[data-drawer] #dmenu-gold-crypto a').nth(2).click();
+  check('Mobile nav: Gold & Crypto expands to 3 brands', dl.join() === '/partners/coinswitch,/partners/elefin,/partners/shark-exchange', dl.join());
+  await page.locator('[data-drawer] #dmenu-gold-crypto a').first().click();
   await page.waitForURL('**/partners/coinswitch');
-  check('Mobile nav: tapping COINSWITCH opens its page', /\/partners\/coinswitch$/.test(page.url()));
+  check('Mobile nav: tapping CoinSwitch opens its page', /\/partners\/coinswitch$/.test(page.url()));
   check('Home: no page errors', errs.length === 0, errs.join(';'));
   await page.goto(`${base}/?offers=empty`, { waitUntil: 'networkidle' });
   check('Home: offers empty state', (await page.locator('#offers [data-empty]').isVisible()) && (await page.locator('#offers [data-campaign]:not([hidden])').count()) === 0);
@@ -418,7 +429,7 @@ for (const [path, formId, fill] of [
 }
 
 /* 5b. Desktop offers: equal cards + "Looking for Indian market offers?" switch; deep links */
-for (const w of [1440, 1024]) {
+if (run(7)) for (const w of [1440, 1024]) {
   const page = await newPage({ viewport: { width: w, height: 900 } });
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
@@ -440,7 +451,7 @@ for (const w of [1440, 1024]) {
   await toggle.click();
   await page.waitForTimeout(600);
   const id = await page.locator('#indian-markets .oc:not(.oc--switch)').evaluateAll((els) => els.map((e) => `${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
-  check(`Desktop ${w}: reveals LEMONN + IND Money in the same card size`, (await page.locator('#indian-markets').isVisible()) && id.length === 2 && id.every((x) => x === d[0].split('@')[0]), id.join(' '));
+  check(`Desktop ${w}: reveals Upstox + LEMONN + INDmoney in the same card size`, (await page.locator('#indian-markets').isVisible()) && id.length === 3 && id.every((x) => x === d[0].split('@')[0]), id.join(' '));
   check(`Desktop ${w}: no back button/card in Indian Markets`, (await page.locator('#indian-markets .hub__toggle, #indian-markets [data-switch-slide]').count()) === 0);
   await page.locator('.hub__seg [data-hub-set="gc"]').click();
   await page.waitForTimeout(500);
@@ -448,7 +459,7 @@ for (const w of [1440, 1024]) {
   check(`Desktop ${w}: no page errors`, errs.length === 0, errs.join(';'));
   await page.close();
 }
-{
+if (run(8)) {
   const page = await newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(`${base}/#indian-markets`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
@@ -463,7 +474,7 @@ for (const w of [1440, 1024]) {
 }
 
 /* 6. Desktop nav dropdowns */
-{
+if (run(9)) {
   const page = await newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   await page.locator('.nav [data-menu-toggle]').first().click();
@@ -479,14 +490,16 @@ for (const w of [1440, 1024]) {
 }
 
 /* 7. Brand pages: steps, links, poster layout, FAQ, disclosures, bottom bar */
+const REFERRAL = /Trade with Ankit, or Market Breakout Live \(MBL\)/;
 const BRANDS = {
-  elefin: { steps: 3, account: /partners\.elefin\.com/, extra: [['Claim on Telegram', /t\.me\/MBLGoldBot/]], text: [/Minimum deposit 50\$/, /deposit alone may not qualify/] },
-  'shark-exchange': { steps: 3, account: /sharkexchange\.in/, form: 'shark-claim', text: [/Complete your first trade/i] },
-  coinswitch: { steps: 3, account: null, form: 'coinswitch-claim', text: [/Verify your campaign steps/, /Unlock VIP access/, /check again after 24 hours/i] },
-  lemonn: { steps: 3, account: /lemonn\.co\.in/, extra: [['Join the VIP Club', /mbl-trading-club\.vercel\.app/], ['Pro Intraday Course', /mbl-trading-course\.vercel\.app/]], text: [/Join VIP Trading Club/i, /Get Pro Intraday Course/i] },
-  ind: { steps: 3, account: /indmoney\.onelink\.me/, extra: [['Join Telegram', /t\.me\/addlist\//]], form: 'ind-claim', text: [/Claim your benefits/, /Join the community/, /free MBL Telegram community/] },
+  coinswitch: { steps: 3, account: null, form: 'coinswitch-claim', faq: true, text: [/Gold & Crypto Trading Course/, /US Stocks VIP Club/, /MRR Indicator/, /Verify & unlock VIP access/, /check again after 24 hours/i] },
+  elefin: { steps: 3, account: /partners\.elefin\.com/, extra: [['@MBLGoldBot', /t\.me\/MBLGoldBot/]], text: [/minimum deposit of \$50/, /Partner code: mbl/, /account opened through the link on this page/] },
+  'shark-exchange': { steps: 2, account: /sharkexchange\.in/, form: 'shark-claim', text: [/complete your first trade/i, /We reply within 48 hours/] },
+  upstox: { steps: 3, account: /infperf\.onelink\.me\/1W2f\/98nws57q/, form: 'upstox-claim', faq: true, noPoster: true, text: [/Complete your first F&O trade on Upstox/, /Search MRR in the indicator tab on Upstox/] },
+  lemonn: { steps: 3, account: /lemonn\.co\.in/, extra: [['Join the VIP Club', /t\.me\/addlist\//], ['Pro Intraday Course', /mbl-trading-course\.vercel\.app/]], faq: true, text: [/Complete your first F&O trade on LEMONN/, /Search MRR in the indicator tab on LEMONN/] },
+  ind: { steps: 3, account: /indmoney\.onelink\.me/, form: 'ind-claim', faq: true, text: [/Complete your first F&O trade on INDmoney/, /Search MRR in the indicator tab on INDmoney/] },
 };
-for (const [slug, b] of Object.entries(BRANDS)) {
+if (run(10)) for (const [slug, b] of Object.entries(BRANDS)) {
   const page = await newPage({ viewport: { width: 1440, height: 900 } });
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(`${base}/partners/${slug}`, { waitUntil: 'networkidle' });
@@ -502,26 +515,38 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   const body = await page.locator('main').innerText();
   for (const re of b.text) check(`${slug}: copy ${re}`, re.test(body));
   if (b.form) check(`${slug}: claim form present`, (await page.locator(`form[data-form="${b.form}"]`).count()) === 1);
-  const lay = await page.locator('#offer').evaluate((e) => { const a = e.querySelector('.offer__poster').getBoundingClientRect(), c = e.querySelector('.offer__copy').getBoundingClientRect(); return { left: a.left < c.left, w: Math.round(a.width) }; });
-  check(`${slug}: campaign poster LEFT of offer details (desktop)`, lay.left && lay.w > 300, JSON.stringify(lay));
-  const img = page.locator('#offer .poster img');
-  await img.scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => { const i = document.querySelector('#offer .poster img'); return i.complete && i.naturalWidth > 0; });
-  const pr = await img.evaluate((i) => { const r = i.getBoundingClientRect(); return { src: i.getAttribute('src'), shown: r.width / r.height, natural: i.naturalWidth / i.naturalHeight }; });
-  check(`${slug}: official poster, whole and undistorted`, (await img.count()) === 1 && pr.src === `/posters/${slug}-poster.webp` && Math.abs(pr.shown - pr.natural) < 0.01, JSON.stringify(pr));
+  check(`${slug}: no "to be confirmed" placeholders left`, (await page.locator('main .tbc').count()) === 0);
+  const brandText = body.replace(/@MBLGoldBot|Partner code: mbl|Market Breakout Live \(MBL\)/gi, '');
+  check(`${slug}: MBL named only in the claims bot, partner code and disclosure`, !/\bMBL\b|Market Breakout/i.test(brandText), brandText.match(/.{40}\bMBL\b.{20}/i)?.[0]);
+  if (slug !== 'coinswitch') check(`${slug}: disclosure says who may be paid`, REFERRAL.test(await page.locator('#disclosures').textContent()));
+  if (slug !== 'coinswitch') check(`${slug}: no CoinSwitch wording`, !/coinswitch/i.test(body));
+  if (b.noPoster) check(`${slug}: poster section left out until artwork exists`, (await page.locator('#offer').count()) === 0);
+  else {
+    const img = page.locator('#offer .poster img');
+    await img.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => { const i = document.querySelector('#offer .poster img'); return i.complete && i.naturalWidth > 0; });
+    const pr = await img.evaluate((i) => { const r = i.getBoundingClientRect(); return { src: i.getAttribute('src'), w: r.width, shown: r.width / r.height, natural: i.naturalWidth / i.naturalHeight }; });
+    check(`${slug}: official poster, whole and undistorted`, (await img.count()) === 1 && pr.src === `/posters/${slug}-poster.webp` && pr.w > 300 && Math.abs(pr.shown - pr.natural) < 0.01, JSON.stringify(pr));
+    await page.locator('.offer__art').click();
+    check(`${slug}: poster opens full size`, (await page.locator('[data-media-modal][open] img').getAttribute('src')) === `/posters/${slug}-poster.webp`);
+    await page.keyboard.press('Escape');
+  }
   check(`${slug}: SEBI disclaimer in disclosures`, /not a SEBI-registered investment adviser/.test(await page.locator('#disclosures').textContent()));
-  check(`${slug}: FAQ collapsed initially`, (await page.locator('.faq__item[open]').count()) === 0 && (await page.locator('.faq__item').count()) >= 5);
-  await page.locator('.faq__q').first().click();
-  await page.locator('.faq__q').nth(1).click();
-  check(`${slug}: FAQ opens one item at a time`, (await page.locator('.faq__item[open]').count()) === 1);
+  if (b.faq) {
+    check(`${slug}: FAQ collapsed initially`, (await page.locator('.faq__item[open]').count()) === 0 && (await page.locator('.faq__item').count()) >= 5);
+    await page.locator('.faq__q').first().click();
+    await page.locator('.faq__q').nth(1).click();
+    check(`${slug}: FAQ opens one item at a time`, (await page.locator('.faq__item[open]').count()) === 1);
+  } else check(`${slug}: no FAQ section (as on MBL)`, (await page.locator('#help').count()) === 0);
   check(`${slug}: risk + affiliate disclosure visible`, (await page.locator('#disclosures').isVisible()) && /affiliate/i.test(await page.locator('#disclosures').innerText()));
-  check(`${slug}: bottom bar is the account action`, new RegExp(`open .* account`, 'i').test((await page.locator('.bottom-cta__btn').textContent()) ?? ''));
+  const vip = page.locator('.bottom-cta__btn');
+  check(`${slug}: bottom bar "Get Free VIP Access" → the steps, not the registration page`, /get free vip access/i.test((await vip.textContent()) ?? '') && (await vip.getAttribute('href')) === '#how-it-works');
   check(`${slug}: no page errors`, errs.length === 0, errs.join(';'));
   await page.close();
 }
 
 /* 8. Pending link shows a notice instead of navigating */
-{
+if (run(11)) {
   const page = await newPage();
   await page.goto(`${base}/partners/coinswitch`, { waitUntil: 'networkidle' });
   await page.locator('.phero .btn--primary').first().click();
@@ -531,7 +556,7 @@ for (const [slug, b] of Object.entries(BRANDS)) {
 }
 
 /* 9. About + Offers pages */
-{
+if (run(12)) {
   const page = await newPage({ viewport: { width: 393, height: 852 } });
   await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
   check('About: heading “Hi, I’m Ankit Jain.”', /Hi, I’m Ankit Jain\./.test(await page.locator('h1').innerText()));
@@ -545,10 +570,15 @@ for (const [slug, b] of Object.entries(BRANDS)) {
   check('About: Explore Gold & Crypto Offers CTA', (await page.locator('.acomm a', { hasText: 'Explore Gold & Crypto Offers' }).count()) === 1);
   check('About: community CTA to Telegram', /t\.me\/addlist\//.test((await page.locator('.acomm .btn', { hasText: 'Telegram' }).getAttribute('href')) ?? ''));
   await page.goto(`${base}/offers`, { waitUntil: 'networkidle' });
-  const op = await page.locator('[data-group="live"] [data-campaign] .poster img').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${e.getAttribute('src')}@${(r.width / r.height).toFixed(2)}`; }));
-  check('Offers: five current offers with their own square poster', op.length === 5 && new Set(op).size === 5 && op.every((s) => s.endsWith('@1.00')), op.join());
-  await page.locator('.hl__media').first().click();
-  check('Offers: media modal opens', (await page.locator('[data-media-modal][open]').count()) === 1);
+  const op = await page.locator('[data-group="current"] [data-campaign] .poster img').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return `${e.getAttribute('src')}@${(r.width / r.height).toFixed(2)}`; }));
+  check('Offers: five poster campaigns, each whole and square', op.length === 5 && new Set(op).size === 5 && op.every((s) => s.endsWith('@1.00')), op.join());
+  const oo = await page.locator('[data-group="current"] [data-campaign]').evaluateAll((els) => els.map((e) => e.dataset.partner));
+  check('Offers: brand order', oo.join() === 'coinswitch,elefin,shark-exchange,upstox,lemonn,ind', oo.join());
+  check('Offers: every offer explains how to qualify', (await page.locator('.campaign__how').count()) === 6);
+  check('Offers: undated campaigns never claim "Live now"; empty groups hidden', !/live now|coming up|previous giveaways/i.test(await page.locator('main').innerText()));
+  check('Offers: Upstox shows its logo, no invented poster', (await page.locator('#offer-upstox-first-trade .campaign__logo img').getAttribute('src')) === '/brands/upstox.png');
+  await page.locator('[data-poster]').first().click();
+  check('Offers: poster opens full size', (await page.locator('[data-media-modal][open] img').count()) === 1);
   await page.keyboard.press('Escape');
   await page.goto(`${base}/offers?offers=empty`, { waitUntil: 'networkidle' });
   check('Offers: empty state', await page.locator('[data-group-empty]').isVisible());
@@ -556,7 +586,7 @@ for (const [slug, b] of Object.entries(BRANDS)) {
 }
 
 /* 10a. Upcoming live board: frozen clock, visitor in New York (the board must still follow IST). 2027-01-04 = Monday */
-for (const [name, at, phase, label, count] of [
+if (run(13)) for (const [name, at, phase, label, count] of [
   ['Mon morning', '2027-01-04T09:15:30+05:30', 'next', 'Next live · today', 'in 10h 44m 30s'],
   ['spec example (20h 42m 18s)', '2027-01-04T23:17:42+05:30', 'next', 'Next live · tomorrow', 'in 20h 42m 18s'],
   ['one second before start', '2027-01-05T19:59:59+05:30', 'next', 'Next live · today', 'in 1s'],
@@ -576,7 +606,7 @@ for (const [name, at, phase, label, count] of [
   check(`Board, ${name}`, b.phase === phase && b.label === label && b.count === count, JSON.stringify(b));
   await page.close();
 }
-{
+if (run(14)) {
   const page = await newPage({ timezoneId: 'America/New_York' });
   await page.clock.install({ time: new Date('2027-01-05T19:59:50+05:30') });
   await page.goto(`${base}/`, { waitUntil: 'load' });
@@ -591,13 +621,13 @@ for (const [name, at, phase, label, count] of [
 }
 
 /* 10. Removed terminology: raw HTML of every page */
-for (const path of ['/', '/offers', '/about', '/contact', '/partners/elefin', '/partners/shark-exchange', '/partners/coinswitch', '/partners/lemonn', '/partners/ind', '/privacy-policy', '/terms-and-conditions', '/disclosures', '/404', '/site.webmanifest', '/sitemap.xml', '/robots.txt']) {
+if (run(15)) for (const path of ['/', '/offers', '/about', '/contact', '/partners/elefin', '/partners/shark-exchange', '/partners/coinswitch', '/partners/upstox', '/partners/lemonn', '/partners/ind', '/privacy-policy', '/terms-and-conditions', '/disclosures', '/404', '/site.webmanifest', '/sitemap.xml', '/robots.txt']) {
   const html = await (await fetch(`${base}${path}`)).text();
   check(`${path}: no "forex" anywhere in the source`, html.length > 0 && !/forex/i.test(html));
 }
 
 /* 10b. Brand assets, terminology, typography (latest revision) */
-{
+if (run(16)) {
   const page = await newPage({ viewport: { width: 1440, height: 900 } });
   for (const path of ['/', '/about', '/partners/coinswitch', '/contact', '/offers']) {
     await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
@@ -611,18 +641,18 @@ for (const path of ['/', '/offers', '/about', '/contact', '/partners/elefin', '/
   check('Header: official Trade with Ankit logo (proportions kept)', /\/brand\/tradewithankit-logo-\d+\.webp/.test((await hl.evaluate((i) => i.currentSrc)) ?? '') && Math.abs((await hl.evaluate((i) => i.getBoundingClientRect().width / i.getBoundingClientRect().height)) - 327 / 128) < 0.05);
   check('Footer: official Trade with Ankit logo', (await page.locator('footer .logo__img').count()) === 1);
   const cs = page.locator('#gold-crypto-offers .oc--coinswitch .blogo img');
-  check('COINSWITCH card: supplied official logo', (await cs.getAttribute('src')) === '/brands/coinswitch.png');
+  check('CoinSwitch card: supplied official logo', (await cs.getAttribute('src')) === '/brands/coinswitch.png');
   const fonts = await page.evaluate(() => ['h1', '#gold-crypto-offers h3', '#offers h2', '.oc__benefit'].map((s) => { const cs = getComputedStyle(document.querySelector(s)); return `${cs.fontFamily.split(',')[0]}|${cs.fontWeight}|${cs.fontStyle}`; }));
   check('Typography: headings in the sans (Manrope), medium/semibold, no italics, no serif', fonts.every((f) => /Manrope/.test(f) && /\|(500|600)\|normal/.test(f)), fonts.join(' · '));
   await page.goto(`${base}/partners/coinswitch`, { waitUntil: 'networkidle' });
-  check('COINSWITCH page: supplied official logo in the hero', (await page.locator('.phero .blogo img').getAttribute('src')) === '/brands/coinswitch.png');
+  check('CoinSwitch page: supplied official logo in the hero', (await page.locator('.phero .blogo img').getAttribute('src')) === '/brands/coinswitch.png');
   await page.close();
 }
 
 /* 10. No email address anywhere (client instruction) — raw HTML of every page */
-{
+if (run(17)) {
   const ctx = await browser.newContext();
-  const routes = ['/', '/offers', '/about', '/contact', '/partners/elefin', '/partners/shark-exchange', '/partners/coinswitch', '/partners/lemonn', '/partners/ind', '/privacy-policy', '/terms-and-conditions', '/disclosures', '/404'];
+  const routes = ['/', '/offers', '/about', '/contact', '/partners/elefin', '/partners/shark-exchange', '/partners/coinswitch', '/partners/upstox', '/partners/lemonn', '/partners/ind', '/privacy-policy', '/terms-and-conditions', '/disclosures', '/404'];
   const found = [];
   for (const r of routes) {
     const html = await (await ctx.request.get(`${base}${r}`)).text();

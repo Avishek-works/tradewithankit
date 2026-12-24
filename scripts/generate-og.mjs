@@ -44,11 +44,12 @@ const chart = `<svg class="chart" viewBox="0 0 1200 170" preserveAspectRatio="no
 
 const pages = [
   { file: 'default', eyebrow: 'Live in Hindi · Mon–Fri · 8:00–10:30 PM IST', title: 'Gold &amp; Crypto <em>Live Trading</em>', foot: [handle, 'Offers · Live · Community'] },
-  { file: 'elefin', eyebrow: 'Gold & Crypto · ELEFIN', title: 'Explore a world <em>beyond the markets.</em>', foot: ['Gold · BTC · MBL VIP Club', 'Risk & terms apply'] },
-  { file: 'shark-exchange', eyebrow: 'Gold & Crypto · SHARK EXCHANGE', title: 'Make your <em>first move.</em>', foot: ['First-trade benefits', 'Risk & terms apply'] },
-  { file: 'coinswitch', eyebrow: 'Crypto · COINSWITCH', title: 'Open. Trade crypto. <em>Unlock.</em>', foot: ['Crypto benefits', 'Risk & terms apply'] },
+  { file: 'elefin', eyebrow: 'Gold & Crypto · ELEFIN', title: 'Explore a world <em>beyond the markets.</em>', foot: ['Gold · BTC · VIP Club', 'Risk & terms apply'] },
+  { file: 'shark-exchange', eyebrow: 'Gold & Crypto · SHARK Exchange', title: 'Make your <em>first move.</em>', foot: ['First-trade benefits', 'Risk & terms apply'] },
+  { file: 'coinswitch', eyebrow: 'Crypto · CoinSwitch', title: '1 trade. <em>3 free benefits.</em>', foot: ['Course · VIP Club · Indicator', 'Risk & terms apply'] },
+  { file: 'upstox', eyebrow: 'Indian Markets · Upstox', title: 'Open. Trade. <em>Unlock.</em>', foot: ['Community benefits', 'Terms apply'] },
   { file: 'lemonn', eyebrow: 'Indian Markets · LEMONN', title: 'Make your next market move <em>count.</em>', foot: ['Offers · VIP Trading Club', 'Terms apply'] },
-  { file: 'ind', eyebrow: 'Indian Markets · IND Money', title: 'Open your account. <em>Claim your benefits.</em>', foot: ['Community benefits', 'Terms apply'] },
+  { file: 'ind', eyebrow: 'Indian Markets · INDmoney', title: 'Open your account. <em>Claim your benefits.</em>', foot: ['Community benefits', 'Terms apply'] },
   { file: 'offers', eyebrow: 'Offers & Giveaways', title: 'Current offers & <em>giveaways.</em>', foot: ['Current offers · Past giveaways', handle] },
   { file: 'about', eyebrow: 'About', title: `The person behind <em>${brand}.</em>`, foot: ['The journey · The community', handle] },
   { file: 'contact', eyebrow: 'Contact', title: 'Get in <em>touch.</em>', foot: ['WhatsApp · Telegram · YouTube', handle] },

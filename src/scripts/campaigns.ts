@@ -5,7 +5,7 @@
  *  • data-mode="list" (offers page): move each card into the matching group.
  * Preview the empty state with ?offers=empty.
  */
-import { STATUS_RANK, STATUS_UI, dateLine, effectiveStatus, type CampaignStatus } from '../lib/campaigns';
+import { GROUP_UI, STATUS_RANK, dateLine, effectiveStatus, groupOf, type CampaignStatus } from '../lib/campaigns';
 import { track } from './analytics';
 
 const forceEmpty = new URLSearchParams(location.search).get('offers') === 'empty';
@@ -19,14 +19,17 @@ function evaluate(card: HTMLElement): CampaignStatus {
   );
 }
 
+const groupFor = (card: HTMLElement, status: CampaignStatus) => groupOf(status, card.dataset.start || null, card.dataset.end || null);
+
 function paint(card: HTMLElement, status: CampaignStatus) {
   card.dataset.liveState = status;
-  const ui = STATUS_UI[status];
+  const group = groupFor(card, status);
+  const ui = GROUP_UI[group];
   const tag = card.querySelector<HTMLElement>('[data-status-tag]');
   if (tag) {
     tag.className = ui.cls;
     tag.querySelector('.dot')?.remove();
-    if (status === 'live') tag.insertAdjacentHTML('afterbegin', '<span class="dot" aria-hidden="true"></span>');
+    if (group === 'live') tag.insertAdjacentHTML('afterbegin', '<span class="dot" aria-hidden="true"></span>');
     tag.querySelector('[data-status-text]')!.textContent = ui.label;
   }
   const dates = card.querySelector<HTMLElement>('[data-dates]');
@@ -65,7 +68,7 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
     // 1) move every card into its group, 2) then count — so a card leaving a group is never counted there.
     groups.forEach((g) => {
       const list = g.querySelector<HTMLElement>('[data-group-list]')!;
-      cards.filter((card) => statuses.get(card) === g.dataset.group).forEach((card) => {
+      cards.filter((card) => groupFor(card, statuses.get(card)!) === g.dataset.group).forEach((card) => {
         card.hidden = false;
         list.append(card);
       });

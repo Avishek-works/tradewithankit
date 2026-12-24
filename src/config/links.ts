@@ -33,7 +33,7 @@ export const LINKS = {
   telegram: 'https://t.me/addlist/P5KUfoiTKA44MDI9' as LinkValue,
   /** From MBL — Pro Intraday Course (LEMONN step 3). */
   proCourse: 'https://mbl-trading-course.vercel.app/' as LinkValue,
-  /** From MBL — VIP Trading Club (LEMONN step 2). */
+  /** From MBL — VIP Trading Club page. Not used now: like MBL, LEMONN step 3 opens the Telegram community. */
   vipClub: 'https://mbl-trading-club.vercel.app/' as LinkValue,
   /** From MBL — Telegram claim process for ELEFIN Gold & BTC VIP benefits. */
   telegramClaims: 'https://t.me/MBLGoldBot' as LinkValue,
@@ -58,13 +58,15 @@ export const WHATSAPP = {
 
 /**
  * Partner destinations. Use the exact tracked/affiliate URLs supplied by each brand.
- * LEMONN, IND Money, ELEFIN and SHARK EXCHANGE: from MBL (the brand pages follow the MBL flows).
- * TODO(client): COINSWITCH account-opening URL.
+ * Upstox, LEMONN, INDmoney, ELEFIN and SHARK Exchange: from MBL (the brand pages follow the MBL flows).
+ * TODO(client): CoinSwitch account-opening URL.
  */
 export const PARTNER_LINKS: Record<string, { accountOpen: LinkValue; terms: LinkValue; website: LinkValue }> = {
   elefin: { accountOpen: 'https://partners.elefin.com/go/mbl', terms: null, website: null },
   'shark-exchange': { accountOpen: 'https://sharkexchange.in/referral?code=MBL', terms: null, website: null },
   coinswitch: { accountOpen: null, terms: null, website: null },
+  // Supplied by the client; resolves to upstox.com with Ankit's campaign tag.
+  upstox: { accountOpen: 'https://infperf.onelink.me/1W2f/98nws57q', terms: null, website: null },
   lemonn: { accountOpen: 'https://lemonn.co.in/affiliate-deeplink?data=um2yb4', terms: null, website: null },
   ind: { accountOpen: 'https://indmoney.onelink.me/RmHC/8hntpyma', terms: null, website: null },
 };

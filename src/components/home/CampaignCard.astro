@@ -3,8 +3,9 @@
 import type { Campaign } from '../../data/campaigns';
 import { getPartner } from '../../config/partners';
 import { LINKS } from '../../config/links';
-import { STATUS_UI, dateLine, type CampaignStatus } from '../../lib/campaigns';
+import { GROUP_UI, dateLine, groupOf, type CampaignStatus } from '../../lib/campaigns';
 import PosterArt from '../PosterArt.astro';
+import BrandLogo from '../BrandLogo.astro';
 import Cta from '../Cta.astro';
 
 interface Props {
@@ -12,12 +13,15 @@ interface Props {
   status: CampaignStatus;
   hidden?: boolean;
   index?: number;
+  /** List how to qualify (offers page). */
+  detail?: boolean;
 }
-const { campaign: c, status, hidden = false, index = 0 } = Astro.props;
+const { campaign: c, status, hidden = false, index = 0, detail = false } = Astro.props;
 const partner = c.partner ? getPartner(c.partner) : undefined;
 const tone = partner ? (partner.category === 'gold-crypto' ? 'gold' : 'red') : 'neutral';
 const ctaHref = c.cta.href === 'telegram' ? LINKS.telegram : c.cta.href;
-const ui = STATUS_UI[status];
+const group = groupOf(status, c.startDate, c.endDate);
+const ui = GROUP_UI[group];
 const dates = dateLine(status, c.startDate, c.endDate);
 ---
 
@@ -32,22 +36,36 @@ const dates = dateLine(status, c.startDate, c.endDate);
   data-end={c.endDate ?? ''}
   data-live-state={status}
   hidden={hidden}
+  style={partner && `--tone:${partner.tone}`}
   aria-labelledby={`campaign-${c.id}`}
 >
-  <div class:list={['campaign__poster', c.poster.src && 'campaign__poster--art']}>
-    <PosterArt src={c.poster.src} srcset={c.poster.srcset} sizes="(max-width: 700px) 92vw, 490px" ratio={c.poster.src ? '1/1' : '4/5'} alt={c.poster.alt} title="Campaign artwork" partner={partner?.name} tone={tone} seed={index * 5 + 4} />
-  </div>
+  {
+    c.poster?.src ? (
+      <button class="campaign__poster campaign__poster--art" type="button" data-poster={c.poster.src} data-title={partner?.name ?? c.title} aria-label={`View full size. ${c.poster.alt}`}>
+        <PosterArt src={c.poster.src} srcset={c.poster.srcset} sizes="(max-width: 700px) 92vw, 490px" ratio="1/1" alt={c.poster.alt} title="Campaign artwork" tone={tone} seed={index * 5 + 4} />
+      </button>
+    ) : (
+      <div class="campaign__poster campaign__logo">{partner && <BrandLogo slug={partner.slug} h={72} />}</div>
+    )
+  }
   <div class="campaign__body">
     <div class="campaign__tags">
       <span class={ui.cls} data-status-tag>
-        {status === 'live' && <span class="dot" aria-hidden="true" />}
+        {group === 'live' && <span class="dot" aria-hidden="true" />}
         <span data-status-text>{ui.label}</span>
       </span>
       {partner && <span class="campaign__partner">{partner.name}</span>}
-      {c.sample && <span class="tag tag--sample" title="Placeholder built from the brand-page details — final offer to be confirmed">Sample · details TBC</span>}
     </div>
     <h3 id={`campaign-${c.id}`} class="campaign__title">{c.title}</h3>
     <p class="campaign__desc">{c.description}</p>
+    {detail && c.eligibility.length > 0 && (
+      <div class="campaign__how">
+        <p>How to qualify</p>
+        <ol role="list">
+          {c.eligibility.map((e, i) => <li><span aria-hidden="true">{i + 1}</span>{e}</li>)}
+        </ol>
+      </div>
+    )}
     <p class="campaign__dates" data-dates hidden={!dates}>{dates}</p>
     <div class="campaign__cta" data-cta hidden={status === 'completed'}>
       <Cta href={ctaHref} variant="primary" pendingLabel="This campaign link" track="campaign_cta_click" trackData={{ 'campaign-id': c.id, partner: c.partner ?? '' }}>
@@ -68,7 +86,20 @@ const dates = dateLine(status, c.startDate, c.endDate);
   }
   .campaign__poster :global(.poster) { height: 100%; aspect-ratio: auto; min-height: 100%; }
   /* Client artwork: always the whole square poster — never cropped or stretched */
-  .campaign__poster--art { align-self: center; }
+  .campaign__poster--art { display: block; width: 100%; padding: 0; overflow: hidden; background: #000; border: 0; cursor: zoom-in; align-self: center; }
+  .campaign__poster--art :global(img) { transition: transform 0.6s var(--ease); }
+  .campaign__poster--art:focus-visible { outline: 2px solid var(--c-ivory); outline-offset: -3px; }
+  @media (hover: hover) {
+    .campaign { transition: border-color 0.3s var(--ease); }
+    .campaign:hover { border-color: color-mix(in srgb, var(--tone, var(--c-gold)) 55%, transparent); }
+  }
+  /* No artwork supplied yet: the official logo on the brand's own tint, never a made-up poster */
+  .campaign__logo { display: grid; place-items: center; min-height: 11rem; background: radial-gradient(80% 90% at 50% 45%, color-mix(in srgb, var(--tone) 26%, transparent), transparent 75%), var(--c-ink-2); }
+  .campaign__how { display: grid; gap: 0.5rem; width: 100%; padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: 0.9375rem; color: var(--text-2); }
+  .campaign__how > p { font-size: 0.8125rem; font-weight: 600; color: var(--text-3); }
+  .campaign__how ol { display: grid; gap: 0.4rem; }
+  .campaign__how li { display: grid; grid-template-columns: 1.4rem 1fr; line-height: 1.45; }
+  .campaign__how li span { font-weight: 600; color: var(--tone, var(--c-gold-text)); }
   @media (min-width: 701px) {
     .campaign__poster--art + .campaign__body { justify-content: center; }
     .campaign__poster--art + .campaign__body .campaign__cta { margin-top: 0; }
