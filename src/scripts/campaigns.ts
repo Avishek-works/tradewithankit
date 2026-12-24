@@ -1,10 +1,11 @@
 /**
  * Re-evaluates campaign status in the browser so LIVE / UPCOMING / ENDED stay correct between builds.
- *  • data-mode="featured" (homepage): show exactly one card — live → upcoming → latest ended → empty state.
- *  • data-mode="list" (offers page): move each card into the matching group.
- * Preview the empty state with ?offers=empty.
+ *  • data-mode="featured" (homepage): show the first live campaign, the other live ones as posters below it;
+ *    with none live, the whole section is hidden.
+ *  • data-mode="list" (contest page): move each card into the matching group.
+ * Preview the no-live-contests state with ?offers=empty.
  */
-import { STATUS_RANK, STATUS_UI, dateLine, effectiveStatus, type CampaignStatus } from '../lib/campaigns';
+import { STATUS_UI, dateLine, effectiveStatus, type CampaignStatus } from '../lib/campaigns';
 import { track } from './analytics';
 
 const forceEmpty = new URLSearchParams(location.search).get('offers') === 'empty';
@@ -30,7 +31,7 @@ function paint(card: HTMLElement, status: CampaignStatus) {
   }
   const dates = card.querySelector<HTMLElement>('[data-dates]');
   if (dates) {
-    const text = forceEmpty ? 'This offer has ended' : dateLine(status, card.dataset.start || null, card.dataset.end || null);
+    const text = forceEmpty ? 'This contest has ended' : dateLine(status, card.dataset.start || null, card.dataset.end || null);
     dates.textContent = text;
     dates.hidden = !text;
   }
@@ -44,12 +45,20 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
   cards.forEach((c) => paint(c, statuses.get(c)!));
 
   if (root.dataset.mode === 'featured') {
-    const best = [...cards].sort((a, b) => STATUS_RANK[statuses.get(a)!] - STATUS_RANK[statuses.get(b)!] || cards.indexOf(a) - cards.indexOf(b))[0];
-    // Forced-empty preview shows the empty state; otherwise the best candidate (even if ended) is the "previous" item.
-    const show = forceEmpty ? undefined : best;
+    const live = cards.filter((c) => statuses.get(c) === 'live');
+    const show = live[0];
     cards.forEach((c) => (c.hidden = c !== show));
-    const empty = root.querySelector<HTMLElement>('[data-empty]');
-    if (empty) empty.hidden = Boolean(show);
+    const rail = root.querySelector<HTMLElement>('[data-rail]');
+    if (rail) {
+      const items = Array.from(rail.querySelectorAll<HTMLElement>('[data-rail-for]'));
+      items.forEach((li) => {
+        const card = cards.find((c) => c.dataset.campaignId === li.dataset.railFor);
+        li.hidden = !card || card === show || !live.includes(card);
+      });
+      rail.hidden = items.every((li) => li.hidden);
+    }
+    const section = root.closest<HTMLElement>('[data-offers-section]');
+    if (section) section.hidden = !show;
   } else {
     const groups = Array.from(root.querySelectorAll<HTMLElement>('[data-group]'));
     // 1) move every card into its group, 2) then count — so a card leaving a group is never counted there.
@@ -63,14 +72,10 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
     groups.forEach((g) => {
       const count = g.querySelectorAll('[data-campaign]').length;
       g.dataset.count = String(count);
-      const empty = g.querySelector<HTMLElement>('[data-group-empty]');
-      if (empty) empty.hidden = count > 0;
-      else g.hidden = count === 0;
+      g.hidden = count === 0;
     });
-    // Bottom bar → the active offer (first live card), else the section itself.
-    const live = cards.find((c) => statuses.get(c) === 'live');
-    const link = document.querySelector<HTMLAnchorElement>('[data-bottom-cta-link]');
-    if (link) link.setAttribute('href', live ? `#${live.id}` : '#current-offers');
+    const empty = root.querySelector<HTMLElement>('[data-contests-empty]');
+    if (empty) empty.hidden = cards.some((c) => statuses.get(c) === 'live');
   }
 
   if ('IntersectionObserver' in window) {
@@ -88,6 +93,6 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
         }),
       { threshold: 0.5 },
     );
-    cards.filter((c) => !c.hidden).forEach((c) => io.observe(c));
+    cards.filter((c) => !c.hidden && !c.closest('[hidden]')).forEach((c) => io.observe(c));
   }
 });

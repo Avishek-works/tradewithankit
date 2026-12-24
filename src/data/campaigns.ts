@@ -1,21 +1,19 @@
 /**
  * ─────────────────────────────────────────────────────────────
- *  CAMPAIGNS — offers & giveaways shown on the homepage.
+ *  CONTESTS & GIVEAWAYS (homepage section and the Contest & Giveaways page, /offers).
  * ─────────────────────────────────────────────────────────────
- * Visibility is automatic:
- *   • status "completed"                         → never shown as live
- *   • startDate in the future                    → shown under "Coming up"
- *   • between startDate and endDate (or no dates) → shown as LIVE NOW
- *   • endDate in the past                        → hidden from live list
- * Status is re-checked in the visitor's browser, so a campaign that ends
- * overnight disappears without a rebuild. When nothing is live, the homepage
- * automatically shows the "No giveaways running right now" state (platform offers stay available).
+ * Only real contests and giveaways go here. Brand offers (CoinSwitch, ELEFIN, …) are NOT contests: they live in
+ * src/config/partners.ts and on their own pages.
+ *
+ * Status is worked out from the dates and re-checked in the visitor's browser, so no rebuild is needed when a
+ * contest starts or ends:
+ *   • running (status "live", inside its dates) → "Live now", on the homepage and the contest page
+ *   • startDate in the future                   → "Coming up", contest page only
+ *   • endDate passed, or status "completed"     → "Previous contests", contest page only
+ * With no live contest the homepage section is hidden and the contest page says "No Live Contests Right Now".
  *
  * Dates: ISO 8601 with the IST offset, e.g. "2027-01-15T23:59:59+05:30".
- * Posters: put files in /public/images/campaigns/ (1080×1350 recommended).
- *
- * `sample: true` marks review content built from the brief — replace or delete
- * before launch. It renders a small "Sample" tag while draft markers are on.
+ * Posters: put a square (1:1) file in /public/images/campaigns/.
  */
 import type { PartnerSlug } from '../config/partners';
 
@@ -29,49 +27,20 @@ export interface Campaign {
   status: CampaignStatus;
   startDate: string | null;
   endDate: string | null;
-  poster: { src: string | null; alt: string };
+  /** null = no artwork: the brand logo is shown if the contest has a partner. */
+  poster: { src: string | null; srcset?: string; alt: string } | null;
   images?: { src: string; alt: string }[];
   video?: { youtubeId?: string; src?: string } | null;
   cta: { label: string; href: string };
+  /** How to qualify — listed on /offers. */
   eligibility: string[];
-  termsHref?: string | null;
   visible?: boolean;
-  sample?: boolean;
 }
 
+/** Empty: there is no live, upcoming or past contest (client, December 2026). */
 export const CAMPAIGNS: Campaign[] = [
-  {
-    id: 'elefin-gold-btc',
-    title: 'Gold & BTC benefits with ELEFIN',
-    partner: 'elefin',
-    description:
-      'Open an ELEFIN account, complete the eligible deposit and claim gold-related, BTC-related and MBL VIP Club benefits.',
-    status: 'live',
-    startDate: null,
-    endDate: null,
-    poster: { src: null, alt: 'ELEFIN gold and BTC benefits campaign poster' },
-    cta: { label: 'View offer', href: '/partners/elefin' },
-    eligibility: ['Minimum deposit 50$ [[subject to campaign terms]]', 'Account opened via the link on this site', 'Verification required'],
-    termsHref: '/partners/elefin#conditions',
-    sample: true,
-  },
-  {
-    id: 'shark-first-trade',
-    title: 'First-trade benefits on SHARK EXCHANGE',
-    partner: 'shark-exchange',
-    description:
-      'Open your SHARK EXCHANGE account, complete a qualifying first trade and claim your benefits through a quick manual review.',
-    status: 'live',
-    startDate: null,
-    endDate: null,
-    poster: { src: null, alt: 'SHARK EXCHANGE first-trade campaign poster' },
-    cta: { label: 'View offer', href: '/partners/shark-exchange' },
-    eligibility: ['Qualifying first trade [[terms TBC]]', 'Manual claim form', 'Reviewed within 48 hours'],
-    termsHref: '/partners/shark-exchange#offer',
-    sample: true,
-  },
   /*
-   * Example of an upcoming campaign (hidden until filled in):
+   * Example (copy, uncomment and fill in with real details):
    * {
    *   id: 'community-giveaway-jan',
    *   title: 'Community giveaway',

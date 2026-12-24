@@ -1,75 +1,73 @@
 ---
-/** Offers & Giveaways: current offers, upcoming, previous giveaways, and photo/video highlights. */
+/** Contest & Giveaways: live now, coming up and previous contests from src/data/campaigns.ts, or a short empty state. */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { CAMPAIGNS } from '../data/campaigns';
 import { LINKS } from '../config/links';
 import { SITE } from '../config/site';
 import { effectiveStatus, type CampaignStatus } from '../lib/campaigns';
+import { HIGHLIGHTS } from '../data/highlights';
 import { breadcrumbLd } from '../lib/seo';
 import CampaignCard from '../components/home/CampaignCard.astro';
 import HighlightsGallery from '../components/home/HighlightsGallery.astro';
 import Cta from '../components/Cta.astro';
+import Icon from '../components/Icon.astro';
 import TrendMotif from '../components/TrendMotif.astro';
 
 const now = Date.now();
 const items = CAMPAIGNS.filter((c) => c.visible !== false).map((c) => ({ c, status: effectiveStatus(c, now) }));
 const groups: { status: CampaignStatus; id: string; title: string }[] = [
-  { status: 'live', id: 'current-offers', title: 'Current offers' },
-  { status: 'upcoming', id: 'upcoming-offers', title: 'Coming up' },
-  { status: 'completed', id: 'past-giveaways', title: 'Previous giveaways' },
+  { status: 'live', id: 'live-now', title: 'Live now' },
+  { status: 'upcoming', id: 'upcoming-contests', title: 'Coming up' },
+  { status: 'completed', id: 'previous-contests', title: 'Previous contests' },
 ];
-const firstLive = items.find((x) => x.status === 'live');
+const anyLive = items.some((x) => x.status === 'live');
 ---
 
 <BaseLayout
-  title="Offers & Giveaways"
-  description={`Current ${SITE.name} offers, upcoming campaigns and previous giveaways — with photos, videos and campaign highlights.`}
+  title="Contest & Giveaways"
+  description={`Contests and giveaways from ${SITE.name}: what is live now, what is coming up, and how to take part.`}
   ogImage="/og/offers.png"
-  jsonLd={[breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Offers & Giveaways', path: '/offers' }], Astro.site)]}
-  bottomCta={{ label: 'Avail offers', href: firstLive ? `#offer-${firstLive.c.id}` : '#current-offers', mode: 'link', track: 'bottom_cta_click', trackData: { location: 'bottom_bar', target: 'active_offer' } }}
+  jsonLd={[breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contest & Giveaways', path: '/offers' }], Astro.site)]}
 >
   <section class="ohead">
     <div class="ohead__trend" aria-hidden="true"><TrendMotif /></div>
     <div class="container ohead__inner">
-      <p class="kicker">Offers</p>
-      <h1 class="display-l">Offers &amp; <em>Giveaways</em></h1>
-      <p class="lead">Current exclusive offers, upcoming campaigns and past giveaways. Full terms are on each brand page.</p>
+      <p class="kicker">{SITE.name}</p>
+      <h1 class="display-l">Contest &amp; <em>Giveaways</em></h1>
     </div>
   </section>
 
   <div class="container offers-page" data-campaigns data-mode="list">
+    <section class="oempty" data-contests-empty aria-labelledby="empty-title" hidden={anyLive}>
+      <span class="oempty__icon" aria-hidden="true"><Icon name="clock" size={26} /></span>
+      <h2 id="empty-title" class="display-m">No Live Contests <em>Right Now</em></h2>
+      <p class="body">Stay connected for upcoming contests and giveaways.</p>
+      <Cta href={LINKS.telegram} variant="primary" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'contests_empty' }}>
+        Join free Telegram
+      </Cta>
+    </section>
     {
-      groups.map((g) => {
+      items.length > 0 && groups.map((g) => {
         const list = items.filter((x) => x.status === g.status);
         return (
-          <section id={g.id} class="ogroup" data-group={g.status} data-count={list.length} aria-labelledby={`${g.id}-title`} hidden={g.status !== 'live' && list.length === 0}>
+          <section id={g.id} class="ogroup" data-group={g.status} data-count={list.length} aria-labelledby={`${g.id}-title`} hidden={list.length === 0}>
             <h2 id={`${g.id}-title`} class="display-s">{g.title}</h2>
             <div class="ogroup__list" data-group-list>
-              {list.map(({ c, status }, i) => <CampaignCard campaign={c} status={status} index={i} />)}
+              {list.map(({ c, status }, i) => <CampaignCard campaign={c} status={status} index={i} detail />)}
             </div>
-            {g.status === 'live' && (
-              <div class="oempty" data-group-empty hidden={list.length > 0}>
-                <h3 class="display-xs">No limited-time campaigns right now</h3>
-                <p class="body">Platform offers stay available on each brand page. New giveaways are announced on Telegram first.</p>
-                <div class="oempty__cta">
-                  <Cta href={LINKS.telegram} variant="primary" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'offers_page_empty' }}>
-                    Join free Telegram
-                  </Cta>
-                  <Cta href="/#gold-crypto" variant="ghost">Browse gold &amp; crypto offers</Cta>
-                </div>
-              </div>
-            )}
           </section>
         );
       })
     }
   </div>
 
-  <section id="highlights" class="section section--tight" aria-labelledby="highlights-title">
-    <div class="container">
-      <HighlightsGallery />
-    </div>
-  </section>
+  {HIGHLIGHTS.length > 0 && (
+    <section id="highlights" class="section section--tight" aria-labelledby="highlights-title">
+      <div class="container">
+        <HighlightsGallery />
+      </div>
+    </section>
+  )}
 
   <script>
     import '../scripts/campaigns';
@@ -83,11 +81,17 @@ const firstLive = items.find((x) => x.status === 'live');
   .offers-page { display: grid; gap: clamp(1.75rem, 4vw, 2.5rem); padding-block: clamp(1.5rem, 4vw, 2.5rem); }
   .ogroup { display: grid; gap: 0.9rem; }
   .ogroup__list { display: grid; gap: 1rem; }
-  .ogroup__list :global(.campaign) { }
-  .oempty { display: grid; gap: 0.75rem; justify-items: start; padding: clamp(1.25rem, 3vw, 2rem); background: var(--c-ink-3); border: 1px solid var(--line); border-radius: 14px; }
-  .oempty__cta { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-  @media (max-width: 520px) {
-    .oempty__cta { display: grid; width: 100%; }
-    .oempty__cta :global(.btn) { width: 100%; }
+  .ogroup__list :global(.campaign) { scroll-margin-top: calc(var(--header-h) + 0.75rem); }
+  .oempty {
+    display: grid;
+    gap: 0.85rem;
+    justify-items: center;
+    text-align: center;
+    padding: clamp(2.5rem, 8vw, 5rem) clamp(1.25rem, 4vw, 2.5rem);
+    background: radial-gradient(60% 90% at 50% 0%, rgb(203 180 119 / 0.13), transparent 70%), var(--c-ink-3);
+    border: 1px solid var(--c-gold-line);
+    border-radius: 16px;
   }
+  .oempty__icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; color: var(--c-gold); background: var(--c-gold-soft); border: 1px solid var(--c-gold-line); }
+  .oempty :global(.btn) { margin-top: 0.6rem; }
 </style>

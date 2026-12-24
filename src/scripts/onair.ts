@@ -57,6 +57,9 @@ if (root) {
         show(d.liveVideo.id, 'live', d.liveVideo.title);
         sub.textContent = 'Live on YouTube right now.';
         watchLabel.textContent = 'Watch live';
+        // A session is running: open that broadcast itself.
+        const watch = watchLabel.closest('a');
+        if (watch) watch.href = `https://www.youtube.com/watch?v=${d.liveVideo.id}`;
       } else if (d.latest) {
         show(d.latest.id, 'recorded', d.latest.title);
         title.textContent = `Latest: ${d.latest.title}`;

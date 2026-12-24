@@ -1,20 +1,28 @@
 /**
- * Server-only helpers for form handling: anti-spam tokens, rate limiting,
- * idempotency and storage drivers. Never import this from browser code.
+ * Server-only helpers for form handling: anti-spam tokens, duplicate protection
+ * and storage drivers. Never import this from browser code.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../env';
 import { SITE } from '../../config/site';
+import { overwrite, release, setOnce } from '../server/kv';
+import { logEvent } from '../server/log';
+import { resilientFetch } from '../server/resilient-fetch';
 
 /* ───────────── signed time tokens (bot friction) ───────────── */
+
+const usable = (s: string) => s.length >= 16 && s !== 'change-me-to-a-long-random-string';
+/** False on production without a real FORM_SECRET: anything that must stay valid across instances is then switched off. */
+export const hasStableSecret = () => process.env.VERCEL_ENV !== 'production' || usable(env('FORM_SECRET'));
 
 let devSecret: string | null = null;
 function secret(): string {
   const s = env('FORM_SECRET');
-  if (s && s !== 'change-me-to-a-long-random-string') return s;
-  // Dev fallback: random per process. Tokens reset on restart — fine for dev.
+  if (usable(s)) return s;
+  // Fallback: random per process. Fine for dev; in production tokens then fail between instances, so it is logged.
+  if (process.env.VERCEL_ENV === 'production') logEvent('misconfigured', { reason: 'FORM_SECRET missing or too short' });
   devSecret ??= randomBytes(32).toString('hex');
   return devSecret as string;
 }
@@ -49,43 +57,44 @@ export function verifyFormToken(token: unknown): { ok: boolean; reason?: string 
   return { ok: true };
 }
 
-/* ───────────── rate limiting (per instance, in memory) ───────────── */
+/** Each token admits one stored submission. False = already used. */
+export const burnFormToken = async (token: string) => (await setOnce(tokenKey(token), '1', 3 * 3600)) === null;
+export const restoreFormToken = (token: string) => release(tokenKey(token));
+const tokenKey = (token: string) => `token:${createHash('sha256').update(token).digest('hex').slice(0, 32)}`;
 
-const hits = new Map<string, number[]>();
-export function rateLimited(key: string, limits = [{ max: 5, windowMs: 60_000 }, { max: 20, windowMs: 3_600_000 }]): boolean {
-  const now = Date.now();
-  const longest = Math.max(...limits.map((l) => l.windowMs));
-  const list = (hits.get(key) ?? []).filter((t) => now - t < longest);
-  const blocked = limits.some((l) => list.filter((t) => now - t < l.windowMs).length >= l.max);
-  if (!blocked) list.push(now);
-  hits.set(key, list);
-  if (hits.size > 5000) for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > longest) hits.delete(k);
-  return blocked;
-}
+/* ───────────── duplicate protection (shared across instances) ───────────── */
 
-/* ───────────── idempotency (prevents accidental double submits) ───────────── */
+const DAY = 24 * 3600;
+const PENDING = 'pending';
+export type Claim = { state: 'new' } | { state: 'pending' } | { state: 'done'; reference: string };
 
-const seen = new Map<string, { reference: string; at: number }>();
-export function rememberSubmission(key: string, reference: string) {
-  seen.set(key, { reference, at: Date.now() });
-  if (seen.size > 5000) {
-    const cutoff = Date.now() - 24 * 3_600_000;
-    for (const [k, v] of seen) if (v.at < cutoff) seen.delete(k);
+/** Reserves the keys for one submission. `pending` = an identical request is being stored right now. */
+export async function claimSubmission(keys: string[]): Promise<Claim> {
+  const taken: string[] = [];
+  for (const k of keys) {
+    const existing = await setOnce(k, PENDING, 45);
+    if (existing === null) {
+      taken.push(k);
+      continue;
+    }
+    await Promise.all(taken.map(release));
+    return existing === PENDING ? { state: 'pending' } : { state: 'done', reference: existing };
   }
+  return { state: 'new' };
 }
-export function previousSubmission(key: string): string | null {
-  const hit = seen.get(key);
-  return hit && Date.now() - hit.at < 24 * 3_600_000 ? hit.reference : null;
-}
+export const finishSubmission = (keys: string[], reference: string) => Promise.all(keys.map((k) => overwrite(k, reference, DAY)));
+export const abandonSubmission = (keys: string[]) => Promise.all(keys.map(release));
 
 /* ───────────── helpers ───────────── */
 
 export function hashIp(ip: string): string {
   return createHash('sha256').update(`${secret()}:${ip}`).digest('hex').slice(0, 16);
 }
+/** One-way key for limiting by phone number or email without storing either. */
+export const hashIdentifier = (value: string) => hashIp(`id:${value.toLowerCase()}`);
 
 export function makeReference(formId: string): string {
-  const prefixes: Record<string, string> = { 'ind-claim': 'IND', 'shark-claim': 'SHK', 'coinswitch-claim': 'CSW' };
+  const prefixes: Record<string, string> = { 'upstox-claim': 'UPX', 'shark-claim': 'SHK', 'coinswitch-claim': 'CSW' };
   const prefix = prefixes[formId] ?? 'MSG';
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = randomBytes(6);
@@ -101,9 +110,9 @@ export async function verifyTurnstile(token: unknown, ip: string): Promise<boole
   if (!key) return true; // not configured
   if (typeof token !== 'string' || !token) return false;
   try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    const res = await resilientFetch('turnstile', 'https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
-      body: new URLSearchParams({ secret: key, response: token, remoteip: ip }),
+      body: new URLSearchParams({ secret: key, response: token.slice(0, 2048), remoteip: ip }),
     });
     const data = (await res.json()) as { success?: boolean };
     return data.success === true;
@@ -131,16 +140,21 @@ async function fileDriver(rec: SubmissionRecord) {
   await appendFile(path.join(dir, `${rec.formId}.jsonl`), `${JSON.stringify(rec)}\n`, { encoding: 'utf8', mode: 0o600 });
 }
 
-async function webhookDriver(rec: SubmissionRecord) {
+/** Submissions often end up in a spreadsheet: text starting with = + - @ would run there as a formula, so quote it. */
+export const inertText = <T,>(v: T): T | string => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+
+async function webhookDriver(record: SubmissionRecord) {
   const url = env('SUBMISSIONS_WEBHOOK_URL');
   if (!url) throw new Error('SUBMISSIONS_WEBHOOK_URL is not set');
+  if (process.env.VERCEL_ENV === 'production' && !url.startsWith('https://')) throw new Error('SUBMISSIONS_WEBHOOK_URL must use https');
+  const rec = { ...record, values: Object.fromEntries(Object.entries(record.values).map(([k, v]) => [k, inertText(v)])) };
   const token = env('SUBMISSIONS_WEBHOOK_SECRET');
-  const res = await fetch(url, {
+  // Not retried: a second attempt could store the request twice.
+  const res = await resilientFetch('submissions-webhook', url, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(rec),
-    signal: AbortSignal.timeout(8000),
-  });
+  }, { timeoutMs: 8000 });
   if (!res.ok) throw new Error(`Webhook responded ${res.status}`);
 }
 

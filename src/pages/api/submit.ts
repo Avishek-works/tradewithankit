@@ -1,71 +1,78 @@
 import type { APIRoute } from 'astro';
 import { createHash } from 'node:crypto';
-import { FORMS, isFormId, validateForm } from '../../lib/forms/definitions';
+import { FORMS, isFormId, validateForm, type FormId } from '../../lib/forms/definitions';
 import {
-  hashIp,
+  abandonSubmission,
+  burnFormToken,
+  claimSubmission,
+  finishSubmission,
+  hashIdentifier,
   makeReference,
-  previousSubmission,
-  rateLimited,
-  rememberSubmission,
+  restoreFormToken,
   storeSubmission,
   verifyFormToken,
   verifyTurnstile,
 } from '../../lib/forms/server';
+import { clientIp, guardPost, isPlainObject, json, tooMany } from '../../lib/server/http';
+import { logEvent } from '../../lib/server/log';
+import { rateLimit } from '../../lib/server/rate-limit';
 import { SITE } from '../../config/site';
 import { env } from '../../lib/env';
 import { verifyBySubmission, type VerifyResult } from '../../lib/verification/coinswitch';
 
-/** COINSWITCH only: automated campaign verification after the request is safely stored. */
-async function verification(formId: string, values: Record<string, string | boolean>, ipHash: string, reference: string): Promise<VerifyResult | undefined> {
+export const prerender = false;
+
+type Values = Record<string, string | boolean>;
+
+/** CoinSwitch only: automated campaign verification after the request is safely stored. */
+async function verification(formId: FormId, values: Values, ipHash: string, reference: string): Promise<VerifyResult | undefined> {
   if (formId !== 'coinswitch-claim') return undefined;
   try {
     return await verifyBySubmission(values, { trigger: 'submit', ipHash, reference });
   } catch (err) {
-    console.error('[submit] verification error', (err as Error).message);
+    logEvent('verification_error', { route: '/api/submit', reason: (err as Error).name });
     return { state: 'unavailable' };
   }
 }
 
-export const prerender = false;
-
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
-  });
-
-export const POST: APIRoute = async ({ request, clientAddress, url }) => {
-  // Same-origin only (basic CSRF protection for a cookie-less JSON endpoint).
-  const origin = request.headers.get('origin');
-  if (origin && new URL(origin).host !== url.host) return json(403, { ok: false, error: 'forbidden' });
-
-  if (!(request.headers.get('content-type') ?? '').includes('application/json')) {
-    return json(415, { ok: false, error: 'unsupported' });
+/** Limits per phone number / email, so changing IP address does not help someone hammer one person's details. */
+async function identifierLimit(formId: FormId, values: Values) {
+  const ids = ['registeredMobile', 'mobile', 'email'].map((k) => values[k]).filter((v): v is string => typeof v === 'string' && v !== '');
+  for (const id of new Set(ids)) {
+    const r = await rateLimit(`id:${formId}`, hashIdentifier(id), [{ max: 6, windowSeconds: 3600 }, { max: 15, windowSeconds: 86_400 }]);
+    if (!r.ok) return r;
   }
+  return null;
+}
 
-  const ip = clientAddress || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  // Per-IP limits (defaults 5/min, 20/hour). Overridable for load tests / QA runs; never set to 0.
+export const POST: APIRoute = async (ctx) => {
+  // Per-IP limits (defaults 5/min, 20/hour), adjustable by environment.
   const perMin = Math.max(1, Number(env('SUBMIT_LIMIT_PER_MINUTE', '5')) || 5);
   const perHour = Math.max(1, Number(env('SUBMIT_LIMIT_PER_HOUR', '20')) || 20);
-  if (rateLimited(`submit:${ip}`, [{ max: perMin, windowMs: 60_000 }, { max: perHour, windowMs: 3_600_000 }])) {
-    return json(429, { ok: false, error: 'rate_limited', message: 'Too many attempts. Please wait a minute and try again.' });
-  }
+  const guard = await guardPost(ctx, {
+    bucket: 'submit',
+    limits: [{ max: perMin, windowSeconds: 60 }, { max: perHour, windowSeconds: 3600 }],
+    message: 'Too many attempts. Please wait a few minutes and try again.',
+  });
+  if (guard instanceof Response) return guard;
+  const { body, ip } = guard;
+  const route = ctx.url.pathname;
 
-  let body: Record<string, unknown>;
-  try {
-    body = await request.json();
-  } catch {
+  const { formId, values, token, website, idempotencyKey, turnstileToken, page } = body;
+  if (!isFormId(formId) || !isPlainObject(values)) {
+    logEvent('bad_request', { ip, route, reason: 'shape' });
     return json(400, { ok: false, error: 'bad_request' });
   }
 
-  const { formId, values, token, website, idempotencyKey, turnstileToken, page } = body as Record<string, any>;
-  if (!isFormId(formId) || typeof values !== 'object' || values === null) return json(400, { ok: false, error: 'bad_request' });
-
   // Honeypot: humans never see or fill the "website" field. Pretend success, store nothing.
-  if (typeof website === 'string' && website.trim() !== '') return json(200, { ok: true, reference: makeReference(formId) });
+  if (website !== undefined && website !== '') {
+    logEvent('honeypot', { ip, route });
+    return json(200, { ok: true, reference: makeReference(formId) });
+  }
 
   const tokenCheck = verifyFormToken(token);
   if (!tokenCheck.ok) {
+    logEvent('bad_token', { ip, route, reason: tokenCheck.reason });
     return json(400, {
       ok: false,
       error: 'token',
@@ -77,23 +84,42 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
     });
   }
 
-  if (!(await verifyTurnstile(turnstileToken, ip))) {
+  const result = validateForm(formId, values);
+  if (!result.ok) {
+    logEvent('validation_failed', { ip, route, reason: formId });
+    return json(422, { ok: false, error: 'validation', errors: result.errors });
+  }
+
+  if (!(await verifyTurnstile(turnstileToken, clientIp(ctx)))) {
+    logEvent('captcha_failed', { ip, route });
     return json(400, { ok: false, error: 'captcha', message: 'Please complete the verification and try again.' });
   }
 
-  const result = validateForm(formId, values as Record<string, unknown>);
-  if (!result.ok) return json(422, { ok: false, error: 'validation', errors: result.errors });
+  const idLimit = await identifierLimit(formId, result.values);
+  if (idLimit && !idLimit.ok) {
+    logEvent('rate_limited', { ip, route, reason: `identifier:${formId}` });
+    return tooMany(idLimit.retryAfter, 'We’ve already received several requests with these details. Please try again later or message us on WhatsApp.');
+  }
 
-  const ipHash = hashIp(ip);
-  const key = typeof idempotencyKey === 'string' && /^[\w-]{8,64}$/.test(idempotencyKey) ? `${formId}:${idempotencyKey}` : null;
   // Same identical details from the same visitor (another tab, a double tap that got past the
   // client lock, a resend after a lost response) → the original reference, never a second record.
-  const contentKey = `${formId}:content:${createHash('sha256')
-    .update(`${ipHash}|${JSON.stringify(Object.entries(result.values).sort(([a], [b]) => a.localeCompare(b)))}`)
-    .digest('hex')}`;
-  for (const k of [key, contentKey]) {
-    const ref = k ? previousSubmission(k) : null;
-    if (ref) return json(200, { ok: true, reference: ref, duplicate: true, verification: await verification(formId, result.values, ipHash, ref) });
+  const contentHash = createHash('sha256')
+    .update(`${ip}|${JSON.stringify(Object.entries(result.values).sort(([a], [b]) => a.localeCompare(b)))}`)
+    .digest('hex');
+  const keys = [`${formId}:content:${contentHash}`];
+  if (typeof idempotencyKey === 'string' && /^[\w-]{8,64}$/.test(idempotencyKey)) keys.push(`${formId}:${ip}:${idempotencyKey}`);
+  const claim = await claimSubmission(keys);
+  if (claim.state === 'pending') return json(409, { ok: false, error: 'in_progress', message: 'We’re already saving this request. Please wait a few seconds.' }, { 'retry-after': '5' });
+  if (claim.state === 'done') {
+    logEvent('duplicate_submission', { ip, route, reason: formId });
+    return json(200, { ok: true, reference: claim.reference, duplicate: true, verification: await verification(formId, result.values, ip, claim.reference) });
+  }
+
+  // One token, one stored submission: a script cannot collect a token once and reuse it.
+  if (!(await burnFormToken(token as string))) {
+    await abandonSubmission(keys);
+    logEvent('bad_token', { ip, route, reason: 'reused' });
+    return json(400, { ok: false, error: 'token', message: 'Your session expired. Please submit again.', retry: true });
   }
 
   const reference = makeReference(formId);
@@ -106,19 +132,19 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
       submittedAt: new Date().toISOString(),
       values: result.values,
       meta: {
-        ipHash,
-        userAgent: (request.headers.get('user-agent') ?? '').slice(0, 200),
+        ipHash: ip,
+        userAgent: (ctx.request.headers.get('user-agent') ?? '').slice(0, 200),
         page: typeof page === 'string' ? page.slice(0, 200) : null,
       },
     });
   } catch (err) {
-    console.error('[submit] storage failed', (err as Error).message);
+    await Promise.all([abandonSubmission(keys), restoreFormToken(token as string)]);
+    logEvent('storage_failed', { route, reason: (err as Error).name });
     return json(500, { ok: false, error: 'storage', message: 'We couldn’t save your request just now. Please try again in a moment.' });
   }
 
-  if (key) rememberSubmission(key, reference);
-  rememberSubmission(contentKey, reference);
-  return json(200, { ok: true, reference, verification: await verification(formId, result.values, ipHash, reference) });
+  await finishSubmission(keys, reference);
+  return json(200, { ok: true, reference, verification: await verification(formId, result.values, ip, reference) });
 };
 
-export const ALL: APIRoute = () => json(405, { ok: false, error: 'method_not_allowed' });
+export const ALL: APIRoute = () => json(405, { ok: false, error: 'method_not_allowed' }, { allow: 'POST' });

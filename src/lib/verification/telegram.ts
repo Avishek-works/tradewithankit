@@ -11,6 +11,7 @@
  * right (can_invite_users). Give it no other admin rights.
  */
 import { env } from '../env';
+import { CircuitOpenError, openCircuit, resilientFetch } from '../server/resilient-fetch';
 
 export class InviteError extends Error {
   constructor(
@@ -50,13 +51,14 @@ export async function createInvite(label: string, expiryHours: number, memberLim
 
   let res: Response;
   try {
-    res = await fetch(`https://api.telegram.org/bot${env('TELEGRAM_BOT_TOKEN')}/createChatInviteLink`, {
+    // Never retried automatically: a lost reply could mean the link was already created.
+    res = await resilientFetch('telegram', `https://api.telegram.org/bot${env('TELEGRAM_BOT_TOKEN')}/createChatInviteLink`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ chat_id: env('TELEGRAM_VIP_CHAT_ID'), name, expire_date: expiresAt, member_limit: memberLimit }),
-      signal: AbortSignal.timeout(8000),
-    });
-  } catch {
+    }, { timeoutMs: 8000 });
+  } catch (err) {
+    if (err instanceof CircuitOpenError) throw new InviteError('Telegram paused after repeated failures', err.retryAfterSeconds);
     throw new InviteError('Telegram API unreachable');
   }
   const data = (await res.json().catch(() => ({}))) as {
@@ -67,6 +69,7 @@ export async function createInvite(label: string, expiryHours: number, memberLim
     parameters?: { retry_after?: number };
   };
   if (!data.ok || !data.result?.invite_link) {
+    if (data.parameters?.retry_after) openCircuit('telegram', data.parameters.retry_after);
     // Never include the request URL (it contains the token) in errors or logs.
     throw new InviteError(`Telegram error ${data.error_code ?? res.status}: ${data.description ?? 'unknown'}`, data.parameters?.retry_after ?? null);
   }

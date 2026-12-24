@@ -1,6 +1,6 @@
 ---
 /** Compact footer: logo · navigation · social links · legal links · risk & affiliate disclosure. */
-import { LEGAL_NAV, NAV, SITE, SUPPORT_HOURS } from '../config/site';
+import { LEGAL_NAV, NAV, SITE, SUPPORT_EMAIL, SUPPORT_HOURS } from '../config/site';
 import { confirmedSocials, whatsappHref } from '../config/links';
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
@@ -47,7 +47,7 @@ const wa = whatsappHref();
     <div class="footer-disclaimers"><RiskDisclosure /></div>
 
     <div class="footer-base">
-      <p>© {SITE.year} {SITE.name}. Support: {SUPPORT_HOURS}.</p>
+      <p>© {SITE.year} {SITE.name}. Support: {SUPPORT_HOURS}{SUPPORT_EMAIL && <> · <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></>}.</p>
       <ul role="list" class="footer-legal">
         {LEGAL_NAV.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
       </ul>

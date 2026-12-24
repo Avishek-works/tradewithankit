@@ -9,7 +9,7 @@
 
 import { SITE } from '../../config/site';
 
-export type FormId = 'contact' | 'ind-claim' | 'shark-claim' | 'coinswitch-claim';
+export type FormId = 'contact' | 'upstox-claim' | 'shark-claim' | 'coinswitch-claim';
 export type Rule = 'name' | 'indianMobile' | 'email' | 'accountId' | 'txRef' | 'text' | 'message';
 
 export interface FieldDef {
@@ -74,16 +74,16 @@ export const FORMS: Record<FormId, FormDef> = {
     },
   },
 
-  'ind-claim': {
-    id: 'ind-claim',
-    partner: 'ind',
+  'upstox-claim': {
+    id: 'upstox-claim',
+    partner: 'upstox',
     submitLabel: 'Submit request',
     fields: [
-      { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, hint: 'As per your IND Money account.', span: 'full' },
+      { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, hint: 'As per your Upstox account.', span: 'full' },
       { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'numeric', placeholder: '10-digit mobile number', maxLength: 10, span: 'half' },
       {
         name: 'registeredMobile',
-        label: 'Registered mobile (IND Money)',
+        label: 'Registered mobile (Upstox)',
         type: 'tel',
         required: true,
         rule: 'indianMobile',
@@ -93,8 +93,8 @@ export const FORMS: Record<FormId, FormDef> = {
         span: 'half',
         copyFrom: { field: 'mobile', label: 'Same as above' },
       },
-      { name: 'accountId', label: 'IND Money client / account ID', type: 'text', rule: 'accountId', maxLength: 40, hint: 'Optional — in your IND Money app profile. [[Client to confirm if required.]]', span: 'full' },
-      { name: 'consent', label: CONSENT_CLAIM('IND Money'), type: 'checkbox', required: true, span: 'full' },
+      { name: 'accountId', label: 'Upstox client / account ID', type: 'text', rule: 'accountId', maxLength: 40, hint: 'Optional — in your Upstox app profile.', span: 'full' },
+      { name: 'consent', label: CONSENT_CLAIM('Upstox'), type: 'checkbox', required: true, span: 'full' },
     ],
     success: {
       title: 'Request received!',
@@ -102,18 +102,18 @@ export const FORMS: Record<FormId, FormDef> = {
     },
   },
 
-  // Follows the IND Money claim form (brief: COINSWITCH uses the IND Money approach). Only what is
-  // needed to match the account: name, contact mobile, COINSWITCH-registered mobile, optional user ID.
+  // Same shape as the Upstox form. Only what is
+  // needed to match the account: name, contact mobile, CoinSwitch-registered mobile, optional user ID.
   'coinswitch-claim': {
     id: 'coinswitch-claim',
     partner: 'coinswitch',
     submitLabel: 'Submit request',
     fields: [
-      { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, hint: 'As per your COINSWITCH account (KYC).', span: 'full' },
+      { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, hint: 'As per your CoinSwitch account (KYC).', span: 'full' },
       { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'numeric', placeholder: '10-digit mobile number', maxLength: 10, span: 'half' },
       {
         name: 'registeredMobile',
-        label: 'Registered mobile (COINSWITCH)',
+        label: 'Registered mobile (CoinSwitch)',
         type: 'tel',
         required: true,
         rule: 'indianMobile',
@@ -123,8 +123,8 @@ export const FORMS: Record<FormId, FormDef> = {
         span: 'half',
         copyFrom: { field: 'mobile', label: 'Same as above' },
       },
-      { name: 'accountId', label: 'COINSWITCH user ID', type: 'text', required: true, rule: 'accountId', maxLength: 40, hint: 'Shown in your COINSWITCH app profile. It’s an identifier, not a password — we use it with your registered mobile to verify your campaign steps.', span: 'full' },
-      { name: 'consent', label: CONSENT_CLAIM('COINSWITCH'), type: 'checkbox', required: true, span: 'full' },
+      { name: 'accountId', label: 'CoinSwitch user ID', type: 'text', required: true, rule: 'accountId', maxLength: 40, hint: 'Shown in your CoinSwitch app profile. It’s an identifier, not a password — we use it with your registered mobile to verify your campaign steps.', span: 'full' },
+      { name: 'consent', label: CONSENT_CLAIM('CoinSwitch'), type: 'checkbox', required: true, span: 'full' },
     ],
     success: {
       title: 'Request received!',
@@ -140,10 +140,10 @@ export const FORMS: Record<FormId, FormDef> = {
       { name: 'fullName', label: 'Full name', type: 'text', required: true, rule: 'name', autocomplete: 'name', maxLength: 80, span: 'full' },
       { name: 'mobile', label: 'Mobile number', type: 'tel', required: true, rule: 'indianMobile', autocomplete: 'tel-national', inputmode: 'numeric', placeholder: '10-digit mobile number', maxLength: 10, span: 'half' },
       { name: 'email', label: 'Email', type: 'email', required: true, rule: 'email', autocomplete: 'email', inputmode: 'email', maxLength: 254, span: 'half' },
-      { name: 'accountId', label: 'SHARK EXCHANGE account ID / UID', type: 'text', required: true, rule: 'accountId', maxLength: 40, hint: 'Shown in your exchange profile. This is an identifier — not a password.', span: 'full' },
+      { name: 'accountId', label: 'SHARK Exchange account ID / UID', type: 'text', required: true, rule: 'accountId', maxLength: 40, hint: 'Shown in your exchange profile. This is an identifier — not a password.', span: 'full' },
       { name: 'txRef', label: 'Transaction / order reference', type: 'text', rule: 'txRef', maxLength: 100, hint: 'Optional — speeds up verification.', span: 'full' },
-      { name: 'firstTrade', label: 'I have completed my first qualifying trade on SHARK EXCHANGE.', type: 'checkbox', required: true, span: 'full' },
-      { name: 'consent', label: CONSENT_CLAIM('SHARK EXCHANGE'), type: 'checkbox', required: true, span: 'full' },
+      { name: 'firstTrade', label: 'I have completed my first qualifying trade on SHARK Exchange.', type: 'checkbox', required: true, span: 'full' },
+      { name: 'consent', label: CONSENT_CLAIM('SHARK Exchange'), type: 'checkbox', required: true, span: 'full' },
     ],
     success: {
       title: 'Request received!',

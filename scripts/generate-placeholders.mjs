@@ -8,10 +8,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const POSTERS = [
   { slug: 'elefin', name: 'ELEFIN', w: 1080, h: 1350 },
-  { slug: 'shark-exchange', name: 'SHARK EXCHANGE', w: 1080, h: 1350 },
-  { slug: 'coinswitch', name: 'COINSWITCH', w: 1920, h: 1080 },
+  { slug: 'shark-exchange', name: 'SHARK Exchange', w: 1080, h: 1350 },
+  { slug: 'coinswitch', name: 'CoinSwitch', w: 1920, h: 1080 },
   { slug: 'lemonn', name: 'LEMONN', w: 1080, h: 1350 },
-  { slug: 'ind', name: 'IND Money', w: 1920, h: 1080 },
+  { slug: 'ind', name: 'INDmoney', w: 1920, h: 1080 },
 ];
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);

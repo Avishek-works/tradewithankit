@@ -1,8 +1,8 @@
 ---
 /**
- * Fixed bottom call-to-action, on every page: a slim, full-width bar in the warm primary-CTA gradient.
- *  • Home: scrolls to the Gold & Crypto brands.  • Brand pages: that brand's account action.
- *  • Offers page: the active offer.              • Everything else: back to the Gold & Crypto brands.
+ * Fixed bottom call-to-action, on every page: a slim, full-width bar in the solid metallic gold of the primary CTAs.
+ * “Get Free VIP Access” leads to the steps that unlock it, never straight to a brand's registration page:
+ *  • Home and other pages: the brand offers.  • Brand pages: that brand's steps.
  */
 import Icon from './Icon.astro';
 import { AVAIL_OFFERS_HREF } from '../config/site';
@@ -19,7 +19,7 @@ interface CtaProps {
 interface Props {
   cta?: CtaProps;
 }
-const cta: CtaProps = Astro.props.cta ?? { label: 'Avail offers', href: AVAIL_OFFERS_HREF, mode: 'scroll', track: 'bottom_cta_click', trackData: { location: 'bottom_bar', target: 'gold_crypto' } };
+const cta: CtaProps = Astro.props.cta ?? { label: 'Get Free VIP Access', href: AVAIL_OFFERS_HREF, mode: 'scroll', track: 'bottom_cta_click', trackData: { location: 'bottom_bar', target: 'gold_crypto' } };
 const isHome = Astro.url.pathname.replace(/\/$/, '') === '';
 // "/#gold-crypto" on the homepage scrolls in place; elsewhere it navigates home.
 const href = cta.mode === 'scroll' && cta.href?.startsWith('/#') && isHome ? cta.href.slice(1) : cta.href;
@@ -64,13 +64,15 @@ if (cta.track) {
     inset: auto 0 0 0;
     z-index: 85;
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--cta-grad);
-    box-shadow: 0 -10px 30px -18px rgb(255 136 26 / 0.55);
+    background: var(--cta-fill);
+    box-shadow: 0 -10px 30px -18px rgb(224 172 36 / 0.5);
     transition: transform 0.3s var(--ease), opacity 0.3s;
   }
   :global(body.is-typing) .bottom-cta { transform: translateY(110%); opacity: 0; pointer-events: none; }
   .bottom-cta__inner { display: flex; }
   .bottom-cta__btn {
+    position: relative;
+    overflow: hidden;
     flex: 1;
     display: inline-flex;
     align-items: center;
@@ -91,7 +93,12 @@ if (cta.track) {
     transition: background-color 0.2s;
   }
   @media (hover: hover) { .bottom-cta__btn:hover { background: rgb(255 255 255 / 0.12); } }
-  .bottom-cta__btn:active { background: rgb(120 60 0 / 0.14); }
+  /* Same soft light sweep as the gold buttons */
+  .bottom-cta__btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%); transform: translateX(-100%); pointer-events: none; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .bottom-cta__btn:hover::after { transform: translateX(100%); transition: transform 0.9s var(--ease); }
+  }
+  .bottom-cta__btn:active { background: rgb(90 62 0 / 0.14); }
   .bottom-cta__btn:focus-visible { outline: 2px solid var(--cta-fg); outline-offset: -4px; }
   .bottom-cta__btn :global(svg) { width: 15px; height: 15px; }
 </style>

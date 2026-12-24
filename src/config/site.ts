@@ -29,6 +29,12 @@ export const SITE = {
 /** Single source for support hours — used on Contact, Footer and brand FAQs. */
 export const SUPPORT_HOURS = 'Monday – Friday, 9 AM – 9 PM IST';
 
+/**
+ * Public support email. Shown on the Contact page and in the footer as soon as it is set.
+ * TODO(client): supply a working, monitored address. null = nothing is shown (never publish a guess).
+ */
+export const SUPPORT_EMAIL: string | null = null;
+
 export type NavItem = {
   label: string;
   href: string;
@@ -41,19 +47,19 @@ export type NavItem = {
 /** Primary navigation — kept short on purpose. Gold & Crypto comes first: it is the focus of this site. */
 export const NAV: NavItem[] = [
   { label: 'Home', href: '/' },
-  { label: 'Offers & Giveaways', href: '/offers' },
+  { label: 'Contest & Giveaways', href: '/offers' },
   {
     label: 'Gold & Crypto',
     href: '/#gold-crypto',
-    match: ['/partners/elefin', '/partners/shark-exchange', '/partners/coinswitch'],
-    brands: ['elefin', 'shark-exchange', 'coinswitch'],
+    match: ['/partners/coinswitch', '/partners/elefin', '/partners/shark-exchange'],
+    brands: ['coinswitch', 'elefin', 'shark-exchange'],
   },
-  { label: 'Indian Markets', href: '/#indian-markets', match: ['/partners/lemonn', '/partners/ind'], brands: ['lemonn', 'ind'] },
+  { label: 'Indian Markets', href: '/#indian-markets', match: ['/partners/upstox', '/partners/lemonn', '/partners/ind'], brands: ['upstox', 'lemonn', 'ind'] },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
 
-/** Where every "Avail offers" button leads: the Gold & Crypto brands on the homepage. */
+/** Where "Explore offers" and the fixed "Get Free VIP Access" bar lead: the brand offers, where VIP access is unlocked. */
 export const AVAIL_OFFERS_HREF = '/#gold-crypto';
 
 export const LEGAL_NAV = [

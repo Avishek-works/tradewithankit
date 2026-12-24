@@ -310,21 +310,26 @@ input, select, textarea { font: inherit; }
 .btn:active { transform: translateY(1px); }
 .btn[disabled], .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 
-/* Level 1 — primary: warm saffron gradient (bright orange → Indian saffron → rich gold).
-   Dark text on the gradient keeps contrast ≥ 7:1. Used for every important primary CTA. */
+/* Level 1 — primary: one solid rich gold with a soft metallic sheen (white light only — no second hue).
+   Dark text keeps contrast ≥ 8:1. Used for every important primary CTA. */
 :root {
-  --cta-grad: linear-gradient(100deg, #ff7a1a 0%, #ff9419 28%, #f7b52c 62%, #d9a63c 100%);
-  --cta-grad-hover: linear-gradient(100deg, #ff8a2b 0%, #ffa42a 28%, #fcc240 62%, #e2b24a 100%);
+  --cta-gold: #e0ac24;
+  --cta-gold-hover: #e9b730;
+  --cta-sheen:
+    linear-gradient(105deg, transparent 22%, rgb(255 252 235 / 0.3) 42%, rgb(255 252 235 / 0.06) 56%, transparent 70%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.26), transparent 48%, rgb(0 0 0 / 0.07));
+  --cta-fill: var(--cta-sheen), var(--cta-gold);
+  --cta-fill-hover: var(--cta-sheen), var(--cta-gold-hover);
   --cta-fg: #1c1206;
-  --cta-glow: 0 10px 28px -12px rgb(255 136 26 / 0.65);
+  --cta-glow: 0 10px 28px -12px rgb(224 172 36 / 0.6);
 }
 .btn--primary, .btn--gold {
   --btn-fg: var(--cta-fg);
   --btn-bd: transparent;
-  background: var(--cta-grad);
+  background: var(--cta-fill);
   font-weight: 700;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.18);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 -1px 0 rgb(120 60 0 / 0.25), 0 6px 18px -12px rgb(255 136 26 / 0.5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(90 62 0 / 0.3), 0 6px 18px -12px rgb(224 172 36 / 0.5);
   transition: box-shadow 0.25s var(--ease), filter 0.25s var(--ease), transform 0.15s var(--ease);
 }
 .btn--primary::before, .btn--gold::before {
@@ -332,7 +337,7 @@ input, select, textarea { font: inherit; }
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--cta-grad-hover);
+  background: var(--cta-fill-hover);
   opacity: 0;
   transition: opacity 0.25s var(--ease);
   pointer-events: none;
@@ -354,7 +359,7 @@ input, select, textarea { font: inherit; }
   to { background-position: -35% 0; }
 }
 @media (hover: hover) {
-  .btn--primary:hover, .btn--gold:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(120 60 0 / 0.25), var(--cta-glow); }
+  .btn--primary:hover, .btn--gold:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(90 62 0 / 0.3), var(--cta-glow); }
   .btn--primary:hover::before, .btn--gold:hover::before { opacity: 1; }
   .btn--primary:hover::after, .btn--gold:hover::after { animation: cta-sweep 0.9s var(--ease) both; }
 }
@@ -362,7 +367,7 @@ input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .btn--primary::after, .btn--gold::after { display: none; }
 }
-.btn--primary:active, .btn--gold:active { filter: brightness(0.94) saturate(1.05); box-shadow: inset 0 2px 6px rgb(120 60 0 / 0.35); }
+.btn--primary:active, .btn--gold:active { filter: brightness(0.94) saturate(1.05); box-shadow: inset 0 2px 6px rgb(90 62 0 / 0.35); }
 .btn--primary:focus-visible, .btn--gold:focus-visible { outline: 2px solid var(--c-ivory); outline-offset: 3px; }
 .btn--primary[disabled], .btn--gold[disabled] { filter: saturate(0.6); box-shadow: none; }
 .btn--red { --btn-bg: var(--c-red); --btn-fg: #fff; --btn-bd: var(--c-red); }

@@ -8,7 +8,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FOUNDER } from '../config/founder';
 import { SITE, AVAIL_OFFERS_HREF } from '../config/site';
-import { LINKS, confirmedSocials } from '../config/links';
+import { LINKS, OWN_PROFILES, confirmedSocials } from '../config/links';
 import { EDU_DISCLAIMER } from '../config/legal';
 import { breadcrumbLd, absolute } from '../lib/seo';
 import Cta from '../components/Cta.astro';
@@ -28,7 +28,7 @@ const ld = [
       '@type': 'Person',
       name: FOUNDER.name,
       jobTitle: A.title,
-      sameAs: socials.map((s) => s.href),
+      sameAs: OWN_PROFILES,
       ...(photo ? { image: absolute(photo.src, Astro.site) } : {}),
     },
   },
@@ -51,7 +51,7 @@ const ld = [
             <img
               src={photo.src}
               srcset={`/founder/ankit-480.webp 480w, ${photo.src} ${photo.width}w`}
-              sizes="(max-width: 700px) 70vw, 420px"
+              sizes="(max-width: 700px) 280px, 370px"
               alt={`${FOUNDER.name}`}
               width={photo.width}
               height={photo.height}
@@ -170,11 +170,11 @@ const ld = [
     background: radial-gradient(50% 70% at 18% 30%, rgb(203 180 119 / 0.09), transparent 70%), var(--c-ink);
     border-bottom: 1px solid var(--line);
   }
-  .ab__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 5.5rem); align-items: center; }
-  .ab__photo { position: relative; margin: 0 1.25rem 1.25rem 0; max-width: 440px; }
+  .ab__grid { display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 5.5rem); align-items: center; }
+  .ab__photo { position: relative; margin: 0 1.25rem 1.25rem 0; max-width: 370px; }
   /* offset gold frame behind the portrait */
   .ab__photo::before { content: ''; position: absolute; inset: 1.25rem -1.25rem -1.25rem 1.25rem; border: 1px solid var(--c-gold-line); border-radius: 4px; }
-  .ab__photo img, .ab__ph { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; object-position: 50% 30%; border-radius: 4px; filter: saturate(0.95) contrast(1.03); }
+  .ab__photo img, .ab__ph { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 0; border-radius: 4px; }
   .ab__ph { display: grid; place-items: center; background: linear-gradient(165deg, #242320, #151515); font-size: 4rem; font-weight: 800; color: var(--c-gold-text); }
   .ab__cap {
     position: absolute;
@@ -250,7 +250,7 @@ const ld = [
   }
   @media (max-width: 700px) {
     .ab__grid { grid-template-columns: 1fr; }
-    .ab__photo { width: min(78%, 320px); }
+    .ab__photo { width: min(72%, 280px); }
     .ledger { grid-template-columns: 1fr; }
     .acomm__ctas { display: grid; width: 100%; }
     .acomm__ctas :global(.btn) { width: 100%; }

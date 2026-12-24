@@ -1,24 +1,15 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { LINKS, whatsappHref } from '../config/links';
-import { EDU_DISCLAIMER } from '../config/legal';
-import { SITE, SUPPORT_HOURS } from '../config/site';
+import { LINKS, WHATSAPP, whatsappHref } from '../config/links';
+import { SITE, SUPPORT_EMAIL, SUPPORT_HOURS } from '../config/site';
 import { FOUNDER } from '../config/founder';
-import { breadcrumbLd, faqLd } from '../lib/seo';
-import { plain } from '../lib/text';
+import { breadcrumbLd } from '../lib/seo';
 import Form from '../components/Form.astro';
-import FaqAccordion from '../components/FaqAccordion.astro';
 import Cta from '../components/Cta.astro';
 import Icon from '../components/Icon.astro';
 
 const N = SITE.name;
-const faqs = [
-  { q: `Is ${N} a broker or an exchange?`, a: `No. ${N} is a trading content and community brand. Accounts are opened and managed directly with each platform, which is responsible for its own services and KYC.` },
-  { q: `Does ${N} give investment advice?`, a: `No. ${EDU_DISCLAIMER}` },
-  { q: 'How do the platform benefits work?', a: 'Each brand page explains the steps — usually opening an account, meeting the campaign conditions and claiming. Benefits are subject to verification and the platform’s terms.' },
-  { q: 'Will anyone ever ask for my password or OTP?', a: `Never. ${N} will never ask for passwords, OTPs, PINs, private keys or wallet recovery phrases. If anyone claiming to be ${N} asks, do not share them and report it to us.` },
-];
-const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }], Astro.site), faqLd(faqs.map((f) => ({ q: f.q, a: plain(f.a) })))];
+const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }], Astro.site)];
 ---
 
 <BaseLayout
@@ -48,7 +39,7 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
             <div class="way__text">
               <p class="label">Fastest</p>
               <h2 class="way__name">WhatsApp</h2>
-              <p>Offers, account help and claim status.</p>
+              <p>{WHATSAPP.display} · Offers, account help and claim status.</p>
             </div>
             <Cta href={whatsappHref()} variant="green" size="sm" icon="arrow-up-right" pendingLabel="WhatsApp support" track="whatsapp_click" trackData={{ location: 'contact_page' }}>Chat now</Cta>
           </li>
@@ -75,7 +66,7 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
             <div class="way__text">
               <p class="label">Updates</p>
               <h2 class="way__name">Telegram channel</h2>
-              <p>Announcements from Trade with Ankit.</p>
+              <p>Announcements from Market Breakout Live.</p>
             </div>
             <Cta href={LINKS.telegramChannel} variant="ghost" size="sm" icon="arrow-up-right" pendingLabel="The Telegram channel link" track="telegram_channel_click" trackData={{ location: 'contact_page' }}>Follow</Cta>
           </li>
@@ -91,6 +82,7 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
         </ul>
 
         <dl class="hours">
+          {SUPPORT_EMAIL && <div><dt>Email</dt><dd><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></dd></div>}
           <div><dt>Support hours</dt><dd>{SUPPORT_HOURS}</dd></div>
           <div><dt>Claim requests</dt><dd>Reviewed within 48 hours</dd></div>
         </dl>
@@ -103,13 +95,6 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
         </div>
         <Form id="contact" note="We use your details only to reply to this enquiry." />
       </div>
-    </div>
-  </section>
-
-  <section class="section section--tight theme-ink-2" aria-labelledby="cfaq-title">
-    <div class="container cfaq__grid">
-      <h2 id="cfaq-title" class="display-m">Good <em>to know.</em></h2>
-      <FaqAccordion faqs={faqs} name="contact-faq" />
     </div>
   </section>
 </BaseLayout>
@@ -137,10 +122,8 @@ const ld = [breadcrumbLd([{ name: 'Home', path: '/' }, { name: 'Contact', path: 
   .contact__form { padding: clamp(1rem, 3vw, 1.75rem); background: var(--c-ink-3); border: 1px solid var(--line); border-radius: 14px; }
   .contact__form-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 1.1rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--line); }
 
-  .cfaq__grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 1rem clamp(2rem, 6vw, 6rem); }
-
   @media (max-width: 960px) {
-    .chero__grid, .contact__grid, .cfaq__grid { grid-template-columns: 1fr; }
+    .chero__grid, .contact__grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 520px) {
     .way { grid-template-columns: auto 1fr; }

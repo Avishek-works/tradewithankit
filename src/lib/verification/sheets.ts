@@ -11,6 +11,7 @@
  */
 import { createSign } from 'node:crypto';
 import { env } from '../env';
+import { CircuitOpenError, resilientFetch, singleFlight } from '../server/resilient-fetch';
 import { COINSWITCH_VERIFICATION as CFG, DEMO_SHEET_ROWS } from '../../config/verification';
 
 /** Distinguishes "the sheet could not be read" from "the user is not in it". */
@@ -54,12 +55,11 @@ async function accessToken(): Promise<string> {
   }
   let res: Response;
   try {
-    res = await fetch(TOKEN_URL, {
+    res = await resilientFetch('google-token', TOKEN_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${header}.${claims}.${signature}` }),
-      signal: AbortSignal.timeout(6000),
-    });
+    }, { timeoutMs: 4000, retries: 1 });
   } catch {
     throw new SheetUnavailableError('Google token endpoint unreachable', 'network');
   }
@@ -75,6 +75,24 @@ let rowsCache: { at: number; rows: string[][] } | null = null;
 
 /** All rows of the configured tab (header row included). Cached for a short time. */
 export async function readSheetRows(): Promise<string[][]> {
+  // A failed read is remembered for a few seconds, so repeated checks during an outage don't each call Google.
+  if (lastFailure && Date.now() - lastFailure.at < CFG.sheetFailureCacheSeconds * 1000) throw lastFailure.error;
+  return fetchRows();
+}
+let lastFailure: { at: number; error: SheetUnavailableError } | null = null;
+
+const fetchRows = singleFlight(async () => {
+  try {
+    const rows = await loadRows();
+    lastFailure = null;
+    return rows;
+  } catch (err) {
+    if (err instanceof SheetUnavailableError) lastFailure = { at: Date.now(), error: err };
+    throw err;
+  }
+});
+
+async function loadRows(): Promise<string[][]> {
   const source = sheetSource();
   if (!source) throw new SheetUnavailableError('Sheet access is not configured', 'not_configured');
   if (source === 'demo') return DEMO_SHEET_ROWS;
@@ -88,9 +106,11 @@ export async function readSheetRows(): Promise<string[][]> {
 
   let res: Response;
   try {
-    res = await fetch(url, { headers: { authorization: `Bearer ${await accessToken()}` }, signal: AbortSignal.timeout(8000) });
+    const token = await accessToken();
+    res = await resilientFetch('google-sheets', url, { headers: { authorization: `Bearer ${token}` } }, { timeoutMs: 5000, retries: 1 });
   } catch (err) {
     if (err instanceof SheetUnavailableError) throw err;
+    if (err instanceof CircuitOpenError) throw new SheetUnavailableError(err.message, 'network');
     throw new SheetUnavailableError('Sheets API unreachable', 'network');
   }
   if (res.status === 429) throw new SheetUnavailableError('Sheets API quota exceeded', 'quota');

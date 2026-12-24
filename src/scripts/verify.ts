@@ -1,11 +1,11 @@
 /**
- * COINSWITCH verification panel (client). Renders the state returned by the server and runs
+ * CoinSwitch verification panel (client). Renders the state returned by the server and runs
  * "Check again" against /api/verify/coinswitch with the signed ticket. The ticket is also kept in
  * localStorage only as a convenience for returning visitors — the server holds the real record.
  */
 import { track } from './analytics';
 
-type State = 'verified' | 'invite_error' | 'incomplete' | 'pending' | 'not_found' | 'unavailable' | 'cooldown' | 'manual';
+type State = 'verified' | 'invite_error' | 'invite_limit' | 'incomplete' | 'pending' | 'not_found' | 'unavailable' | 'cooldown' | 'manual';
 interface Verification {
   state: State;
   ticket?: string;
@@ -139,7 +139,7 @@ function init(panel: HTMLElement, form: HTMLFormElement) {
         badge.innerHTML = ICON.check;
         kicker.textContent = 'Verification successful';
         title.textContent = 'VIP access unlocked';
-        body.textContent = 'Your COINSWITCH campaign steps are confirmed. Tap below to join the VIP Telegram group.';
+        body.textContent = 'Your CoinSwitch campaign steps are confirmed. Tap below to join the VIP Telegram group.';
         items(['Verification successful', 'Campaign steps completed', 'VIP access unlocked'], 'done');
         const url = v.invite?.url ?? '';
         if (/^https:\/\/t\.me\//.test(url)) {
@@ -160,13 +160,21 @@ function init(panel: HTMLElement, form: HTMLFormElement) {
         if (wait > 0) countdown(b, wait, 'Try again');
         break;
       }
+      case 'invite_limit': {
+        badge.innerHTML = ICON.check;
+        kicker.textContent = 'Campaign steps verified';
+        title.textContent = 'Please ask us for a new invite';
+        body.textContent = 'You’ve already received the maximum number of invite links. Message us on WhatsApp and we’ll help you join.';
+        if (wa) btn('Message us on WhatsApp', 'btn--primary', undefined, wa);
+        break;
+      }
       case 'incomplete': {
         badge.innerHTML = ICON.alert;
         kicker.textContent = 'Not completed yet';
         title.textContent = 'Campaign steps not completed';
-        body.textContent = 'We found your details, but the required COINSWITCH campaign steps are not marked as completed yet. Please complete them, then check again — the data is updated daily.';
-        items(['Open your COINSWITCH account using the link on this page', 'Complete every campaign step listed in the offer details'], 'todo');
-        if (account) btn('Open COINSWITCH account', 'btn--primary', undefined, account);
+        body.textContent = 'We found your details, but the required CoinSwitch campaign steps are not marked as completed yet. Please complete them, then check again — the data is updated daily.';
+        items(['Open your CoinSwitch account using the link on this page', 'Complete every campaign step listed in the offer details'], 'todo');
+        if (account) btn('Open CoinSwitch account', 'btn--primary', undefined, account);
         checkAgainBtn();
         break;
       }
@@ -186,7 +194,7 @@ function init(panel: HTMLElement, form: HTMLFormElement) {
         badge.innerHTML = ICON.alert;
         kicker.textContent = 'Not found';
         title.textContent = 'We couldn’t find your campaign record';
-        body.textContent = 'Please make sure you completed the required COINSWITCH campaign steps with the same registered mobile number and user ID you entered, then check again.';
+        body.textContent = 'Please make sure you completed the required CoinSwitch campaign steps with the same registered mobile number and user ID you entered, then check again.';
         checkAgainBtn('Check again', 'btn--primary');
         if (wa) btn('Need help? WhatsApp', 'btn--ghost', undefined, wa);
         break;

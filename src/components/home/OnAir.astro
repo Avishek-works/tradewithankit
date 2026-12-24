@@ -49,7 +49,7 @@ const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedu
             <a class="player__card" href={channel} target="_blank" rel="noopener noreferrer" data-fallback data-track="youtube_click" data-track-location="on_air_card">
               <span class="player__trend" aria-hidden="true"><TrendMotif /></span>
               <span class="player__icon" aria-hidden="true"><Icon name="play" size={28} /></span>
-              <span class="player__title">{SITE.name} on YouTube</span>
+              <span class="player__title">Watch on YouTube</span>
               <span class="player__meta">{handle}</span>
             </a>
           ) : (
@@ -77,7 +77,7 @@ const schedule = `Published schedule: ${FOUNDER.schedule.days}, ${FOUNDER.schedu
         </div>
 
         <div class="onair__ctas">
-          <Cta href={LINKS.youtubeLive} variant="primary" size="lg" iconLeft="youtube" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'on_air' }}>
+          <Cta href={LINKS.youtube} variant="primary" size="lg" iconLeft="youtube" icon="arrow-up-right" pendingLabel="The YouTube channel link" track="youtube_click" trackData={{ location: 'on_air' }}>
             <span data-watch-label>Watch on YouTube</span>
           </Cta>
           <Cta href={LINKS.telegram} variant="ghost" size="lg" iconLeft="telegram" icon={null} pendingLabel="The Telegram community link" track="telegram_join_click" trackData={{ location: 'on_air' }}>Join Telegram</Cta>

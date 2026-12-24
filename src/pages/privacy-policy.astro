@@ -29,13 +29,12 @@ const brands = PARTNERS.map((p) => p.name).join(', ');
   <h3>What you type into our forms</h3>
   <ul>
     <li><strong>Contact form:</strong> name, email, optional mobile number, topic, your message, and your consent.</li>
-    <li><strong>COINSWITCH benefit form:</strong> full name, mobile number, the mobile number registered with COINSWITCH, optional COINSWITCH user ID, and your consent.</li>
-    <li><strong>IND Money benefit form:</strong> full name, mobile number, the mobile number registered with IND Money, optional IND Money account ID, and your consent.</li>
-    <li><strong>SHARK EXCHANGE benefit form:</strong> full name, mobile number, email, your SHARK EXCHANGE account ID/UID, optional transaction reference, confirmation of your first trade, and your consent.</li>
+    <li><strong>CoinSwitch benefit form:</strong> full name, mobile number, the mobile number registered with CoinSwitch, CoinSwitch user ID, and your consent.</li>
+    <li><strong>Upstox benefit form:</strong> full name, mobile number, the mobile number registered with Upstox, optional Upstox account ID, and your consent.</li>
   </ul>
   <p>
-    ELEFIN benefits are claimed on Telegram, not through this website; anything you share there is handled in that chat
-    under Telegram’s terms.
+    ELEFIN benefits are claimed on Telegram and INDmoney benefits on WhatsApp, not through this website; anything you share
+    there is handled in that chat under Telegram’s or WhatsApp’s terms.
   </p>
   <p>
     We do not ask for, and you should never send us, passwords, OTPs, PINs, private keys, wallet recovery phrases, PAN,
@@ -43,7 +42,7 @@ const brands = PARTNERS.map((p) => p.name).join(', ');
   </p>
   <h3>What is collected automatically</h3>
   <ul>
-    <li>When you submit a form: a one-way (hashed) version of your IP address, your browser’s user-agent text and the page you submitted from. We use these to prevent spam and abuse. Your IP address is also used briefly in memory to limit repeated submissions.</li>
+    <li>When you submit a form: a one-way (hashed) version of your IP address, your browser’s user-agent text and the page you submitted from. We use these to prevent spam and abuse. Hashed versions of your IP address, phone number and email are also kept for up to a day to limit repeated submissions.</li>
     <li>Normal server and hosting logs (such as IP address, time and requested page) kept by our hosting provider.</li>
     <li>If analytics is switched on and you accept it: aggregated usage data such as pages viewed and button clicks (for example, “opened an account link”), through Google Analytics 4.</li>
     <li>Saved in your browser (not sent to us): your cookie choice, and the last market prices shown in the price strip so it never appears blank.</li>
@@ -61,7 +60,7 @@ const brands = PARTNERS.map((p) => p.name).join(', ');
 
   <h2>4. Who we share it with</h2>
   <ul>
-    <li><strong>The platform concerned.</strong> For benefit requests we share the details needed to verify your eligibility with that platform (COINSWITCH, IND Money or SHARK EXCHANGE). The platform then handles that data under its own policy.</li>
+    <li><strong>The platform concerned.</strong> For benefit requests we share the details needed to verify your eligibility with that platform (CoinSwitch, SHARK Exchange, Upstox or INDmoney). The platform then handles that data under its own policy.</li>
     <li><strong>The team that processes benefit requests.</strong> <span class="tbc">Client to confirm who reviews submissions (e.g. the Market Breakout Live team) and name them here</span>.</li>
     <li><strong>Service providers working for us:</strong> website hosting (Vercel), form storage and notification tools such as a database, spreadsheet, CRM or webhook service <span class="tbc">list the actual providers once chosen</span>, and Cloudflare Turnstile if the anti-bot check is switched on.</li>
     <li><strong>Analytics:</strong> Google (Google Analytics 4), only if enabled and you consent.</li>
@@ -82,6 +81,7 @@ const brands = PARTNERS.map((p) => p.name).join(', ');
   <p>
     We keep form submissions only as long as needed to deal with your request, handle any follow-up or dispute, and meet legal
     requirements, then delete or anonymise them.
+    CoinSwitch verification records are deleted automatically 180 days after they were last used.
     <span class="tbc">Exact retention periods to be confirmed by the client</span>.
   </p>
 

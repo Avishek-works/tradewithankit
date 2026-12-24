@@ -1,6 +1,6 @@
 /** Site-wide behaviour: header, menus, drawer, dialogs, reveals, pending links, analytics, live status. */
 import { initConsent, paramsFrom, track } from './analytics';
-import { openDialog, toast } from './ui';
+import { openDialog, openMedia, toast } from './ui';
 
 /* ── Header state ── */
 const header = document.querySelector<HTMLElement>('[data-header]');
@@ -96,10 +96,16 @@ if (pill) {
     .catch(() => {});
 }
 
-/* ── Typing on a small screen: tuck the fixed bottom bar away ── */
+/* ── Posters: open the full artwork ── */
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-poster]');
+  if (b) openMedia({ kind: 'image', src: b.dataset.poster, alt: b.querySelector('img')?.alt, title: b.dataset.title });
+});
+
+/* ── Using a form on a small screen: tuck the fixed bottom bar away, so it never slides over the submit button ── */
 const small = matchMedia('(max-width: 899px)');
 document.addEventListener('focusin', (e) => {
-  if (small.matches && (e.target as HTMLElement).matches('input, textarea, select')) {
+  if (small.matches && (e.target as HTMLElement).matches('input, textarea, select, form button')) {
     document.body.classList.add('is-typing');
   }
 });
