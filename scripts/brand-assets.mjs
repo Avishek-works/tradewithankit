@@ -53,13 +53,15 @@ async function visibleBox(file, minAlpha = 90, minLuma = 48) {
   console.log('public/brands/coinswitch.png', info.width, info.height, info.size);
 }
 
-// Campaign posters (1:1) and Ankit's portrait (2:3) — whole artwork, never cropped; WebP at full size + a small copy.
-for (const [src, out, small] of [
+// Campaign posters (1:1), whole artwork, never cropped, and Ankit's portrait: WebP at full size + a small copy.
+// The portrait is cropped 4:5 from head to abdomen; the box ends above the hands, which start at y ≈ 1103.
+for (const [src, out, small, crop] of [
   ...['elefin', 'shark-exchange', 'coinswitch', 'lemonn', 'ind'].map((s) => [`poster-${s}`, `posters/${s}-poster`, 640]),
-  ['ankit-portrait', 'founder/ankit', 480],
+  ['ankit-portrait', 'founder/ankit', 480, { left: 120, top: 100, width: 784, height: 980 }],
 ]) {
   for (const [file, width] of [[`public/${out}.webp`, null], [`public/${out}-${small}.webp`, small]]) {
-    const info = await sharp(`brand-source/${src}.png`).resize(width ? { width } : {}).webp({ quality: 90, smartSubsample: true, effort: 6 }).toFile(file);
+    const original = sharp(`brand-source/${src}.png`);
+    const info = await (crop ? original.extract(crop) : original).resize(width ? { width } : {}).webp({ quality: 90, smartSubsample: true, effort: 6 }).toFile(file);
     console.log(file, info.width, info.height, info.size);
   }
 }

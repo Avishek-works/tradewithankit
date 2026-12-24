@@ -1,6 +1,6 @@
 /**
  * ─────────────────────────────────────────────────────────────
- *  CAMPAIGNS — offers & giveaways shown on the homepage.
+ *  CAMPAIGNS — offers & giveaways (homepage section and /offers).
  * ─────────────────────────────────────────────────────────────
  * Visibility is automatic:
  *   • status "completed"                         → never shown as live
@@ -9,8 +9,11 @@
  *   • status "live" without any date              → a standing brand offer, shown under "Current offers"
  *   • endDate in the past                        → hidden from live list
  * Status is re-checked in the visitor's browser, so a campaign that ends
- * overnight disappears without a rebuild. When nothing is live, the homepage
- * automatically shows the "No giveaways running right now" state (platform offers stay available).
+ * overnight disappears without a rebuild.
+ *
+ * HOMEPAGE: the "Offers & Giveaways" section shows only campaigns that are LIVE NOW, i.e. running with a startDate
+ * and/or endDate. With none, the whole section is hidden. To show a campaign there, give it dates (a past startDate
+ * alone is enough for an open-ended one). Campaigns without dates stay on /offers and their brand pages only.
  *
  * Dates: ISO 8601 with the IST offset, e.g. "2027-01-15T23:59:59+05:30".
  * Posters: brand artwork comes from POSTERS in src/config/assets.ts; for others put a square (1:1) file in

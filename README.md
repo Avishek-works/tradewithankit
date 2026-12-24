@@ -40,7 +40,7 @@ Everything visitors read comes from `src/config/`, so content changes rarely nee
 | `market.ts` | Ticker instruments (Gold, Silver, BTC, ETH live; WTI, NDX, SPX, DXY licence-gated) |
 | `verification.ts` | CoinSwitch verification: sheet columns, completed values, 24-hour wait, invite expiry, demo rows |
 | `legal.ts` | Shared risk and disclosure text |
-| `src/data/campaigns.ts` | Offers & Giveaways items. No dates = "Current offers"; with dates they move to "Live now", "Coming up" or "Previous giveaways" by themselves |
+| `src/data/campaigns.ts` | Offers & Giveaways items. No dates = "Current offers"; with dates they move to "Live now", "Coming up" or "Previous giveaways" by themselves. The homepage section shows only "Live now" campaigns and is hidden when there are none |
 | `src/lib/forms/definitions.ts` | Claim and contact form fields and validation |
 
 **Draft markers.** Text inside `[[double brackets]]` is information the client still has to supply. While `SITE.showDraftMarkers` is `true` it shows as a visible "TBC" chip. Before launch, replace every `[[…]]` with real text, then set the flag to `false`. Text in `*asterisks*` gets the gold accent in headings.

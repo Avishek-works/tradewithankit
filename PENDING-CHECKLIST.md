@@ -9,7 +9,7 @@ Tick each item as it is supplied.
 | ☐ | Item | Size / format | Where it goes |
 |---|---|---|---|
 | ☑ | Trade with Ankit official logo | Supplied (transparent PNG). Original in `brand-source/`; web copies via `npm run brand` | Used in the header and footer. Optional: an SVG version would be sharper at every size. Also used in the share images; the bull emblem is used for the favicon and app icons. |
-| ☑ | Ankit's photograph | Supplied ("ankit new.png", Dec 2026), converted to `public/founder/ankit.webp` (1024×1536, full resolution) + `ankit-480.webp`. Used on the About page only, never in the homepage hero. | Please confirm it is approved for public use. |
+| ☑ | Ankit's photograph | Supplied ("ankit new.png", Dec 2026), converted to `public/founder/ankit.webp` (cropped 4:5, head to abdomen, 784×980) + `ankit-480.webp`. Used on the About page only, never in the homepage hero. | Please confirm it is approved for public use. |
 | ☑ | ELEFIN campaign poster | Supplied (1254×1254) | `brand-source/poster-elefin.png` → `public/posters/elefin-poster.webp` |
 | ☑ | SHARK Exchange campaign poster | Supplied (1254×1254) | `brand-source/poster-shark-exchange.png` → `public/posters/shark-exchange-poster.webp` |
 | ☑ | CoinSwitch campaign poster | Supplied (1254×1254) | `brand-source/poster-coinswitch.png` → `public/posters/coinswitch-poster.webp` |
@@ -19,7 +19,7 @@ Tick each item as it is supplied.
 | ☐ | Upstox campaign poster | 1254×1254 | `POSTERS.upstox` in `src/config/assets.ts` (steps are in the comment there). Until then its page has no poster section and /offers shows its logo. |
 | ☐ | Complete LEMONN logo | The current file is cropped, so only the fruit mark is used | `public/brands/lemonn.png` |
 | ☐ | Replacement logos for ELEFIN, SHARK Exchange and INDmoney (optional) | Same file names | The current files come from the MBL website |
-| ☐ | Campaign start and end dates, and any past giveaways | — | `src/data/campaigns.ts`. Without dates an offer shows as "Current offer", never "Live now". Photos and videos: `src/data/highlights.ts` (gallery hidden while empty). |
+| ☐ | Campaign start and end dates, and any past giveaways | — | `src/data/campaigns.ts`. Without dates an offer shows as "Current offer" on /offers, never "Live now", and the homepage Offers & Giveaways section stays hidden. Photos and videos: `src/data/highlights.ts` (gallery hidden while empty). |
 
 To replace a poster, overwrite the file in `brand-source/` and run `npm run brand`.
 

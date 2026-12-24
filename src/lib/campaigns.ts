@@ -38,15 +38,19 @@ export type CampaignGroup = CampaignStatus | 'current';
 export const groupOf = (status: CampaignStatus, startDate: string | null, endDate: string | null): CampaignGroup =>
   status === 'live' && !startDate && !endDate ? 'current' : status;
 
+/**
+ * The homepage "Offers & Giveaways" section shows only campaigns that are running right now with a confirmed start
+ * and/or end date. Standing brand offers (no dates), upcoming and ended campaigns never count as live there.
+ */
+export const isLiveNow = (c: StatusInput, now: number = Date.now()): boolean =>
+  groupOf(effectiveStatus(c, now), c.startDate, c.endDate) === 'live';
+
 export const GROUP_UI: Record<CampaignGroup, { label: string; cls: string }> = {
   live: { label: 'Live now', cls: 'tag tag--live' },
   current: { label: 'Current offer', cls: 'tag tag--gold' },
   upcoming: { label: 'Upcoming', cls: 'tag tag--soon' },
   completed: { label: 'Ended', cls: 'tag tag--ended' },
 };
-
-/** Featured-card priority: live first, then upcoming, then the most recent past campaign. */
-export const STATUS_RANK: Record<CampaignStatus, number> = { live: 0, upcoming: 1, completed: 2 };
 
 /** One short, honest date line for a campaign — shared by the server render and the browser. */
 export function dateLine(status: CampaignStatus, startDate: string | null, endDate: string | null): string {

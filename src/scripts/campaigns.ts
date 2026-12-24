@@ -1,11 +1,11 @@
 /**
  * Re-evaluates campaign status in the browser so LIVE / UPCOMING / ENDED stay correct between builds.
- *  • data-mode="featured" (homepage): show exactly one card — live → upcoming → latest ended → empty state;
- *    the other current campaigns appear as posters below it.
+ *  • data-mode="featured" (homepage): show the first live campaign, the other live ones as posters below it;
+ *    with none live, the whole section is hidden.
  *  • data-mode="list" (offers page): move each card into the matching group.
- * Preview the empty state with ?offers=empty.
+ * Preview the no-live-offers state with ?offers=empty.
  */
-import { GROUP_UI, STATUS_RANK, dateLine, effectiveStatus, groupOf, type CampaignStatus } from '../lib/campaigns';
+import { GROUP_UI, dateLine, effectiveStatus, groupOf, type CampaignStatus } from '../lib/campaigns';
 import { track } from './analytics';
 
 const forceEmpty = new URLSearchParams(location.search).get('offers') === 'empty';
@@ -48,21 +48,20 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
   cards.forEach((c) => paint(c, statuses.get(c)!));
 
   if (root.dataset.mode === 'featured') {
-    const best = [...cards].sort((a, b) => STATUS_RANK[statuses.get(a)!] - STATUS_RANK[statuses.get(b)!] || cards.indexOf(a) - cards.indexOf(b))[0];
-    // Forced-empty preview shows the empty state; otherwise the best candidate (even if ended) is the "previous" item.
-    const show = forceEmpty ? undefined : best;
+    const live = cards.filter((c) => groupFor(c, statuses.get(c)!) === 'live');
+    const show = live[0];
     cards.forEach((c) => (c.hidden = c !== show));
     const rail = root.querySelector<HTMLElement>('[data-rail]');
     if (rail) {
       const items = Array.from(rail.querySelectorAll<HTMLElement>('[data-rail-for]'));
       items.forEach((li) => {
         const card = cards.find((c) => c.dataset.campaignId === li.dataset.railFor);
-        li.hidden = !card || card === show || statuses.get(card) === 'completed';
+        li.hidden = !card || card === show || !live.includes(card);
       });
       rail.hidden = items.every((li) => li.hidden);
     }
-    const empty = root.querySelector<HTMLElement>('[data-empty]');
-    if (empty) empty.hidden = Boolean(show);
+    const section = root.closest<HTMLElement>('[data-offers-section]');
+    if (section) section.hidden = !show;
   } else {
     const groups = Array.from(root.querySelectorAll<HTMLElement>('[data-group]'));
     // 1) move every card into its group, 2) then count — so a card leaving a group is never counted there.
@@ -101,6 +100,6 @@ document.querySelectorAll<HTMLElement>('[data-campaigns]').forEach((root) => {
         }),
       { threshold: 0.5 },
     );
-    cards.filter((c) => !c.hidden).forEach((c) => io.observe(c));
+    cards.filter((c) => !c.hidden && !c.closest('[hidden]')).forEach((c) => io.observe(c));
   }
 });
